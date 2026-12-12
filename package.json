@@ -1,0 +1,22 @@
+{
+  "name": "gatherly",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node app.mjs",
+    "build": "tailwindcss -i ./tailwind.css -o ./public/tailwind.generated.css --minify",
+    "check": "node --check server.mjs && node --check app.mjs && node --check planning.mjs && node --check consultation.mjs && node --check activities.mjs && node --check finance.mjs && node --check expenses.mjs && node --check records.mjs && node --check operations.mjs && node --check preparation.mjs && node --check activity-plans.mjs && node --check event-tools.mjs && node --check event-records.mjs && node --check live-tools.mjs && node --check admin-event.mjs && node --check forms-builder.mjs && node --check push.mjs && node --check recap.mjs && node --check public/push-client.js && node --check public/sw.js && node --check public/theme.js && node --check public/forms-client.js",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.1.0",
+    "tailwindcss": "^4.1.0"
+  },
+  "dependencies": {
+    "@ffmpeg-installer/ffmpeg": "^1.1.0",
+    "sharp": "^0.35.6",
+    "web-push": "^4.0.0"
+  }
+}
+

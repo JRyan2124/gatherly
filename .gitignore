@@ -1,0 +1,5 @@
+node_modules/
+public/tailwind.generated.css
+.env
+data/
+gatherly-runtime.log

@@ -289,7 +289,11 @@ export function send(res, status, content, type = 'text/html') {
   res.end(content);
 }
 
-const styles = new Set(['/style.css', '/tailwind.generated.css', '/theme.js', '/forms-client.js', '/push-client.js', '/sw.js', '/manifest.webmanifest', '/gatherly-icon.png', '/gatherly-icon-512.png']);
+const styles = new Set([
+  '/style.css', '/tailwind.generated.css', '/theme.js', '/forms-client.js', '/resorts-client.js',
+  '/push-client.js', '/sw.js', '/manifest.webmanifest', '/gatherly-icon.png', '/gatherly-icon-512.png',
+  '/resorts/freedom-eco.svg', '/resorts/pinkys-taha.svg', '/resorts/sunflower-farm.svg', '/resorts/amls-resort.svg',
+]);
 
 export async function handle(req, res) {
   const url = new URL(req.url, 'http://localhost');
@@ -303,7 +307,14 @@ export async function handle(req, res) {
       if (error.code !== 'ENOENT') throw error;
       return '';
     });
-    return send(res, 200, css, url.pathname.endsWith('.js') ? 'text/javascript' : url.pathname.endsWith('.webmanifest') ? 'application/manifest+json' : 'text/css');
+    const mime = url.pathname.endsWith('.js')
+      ? 'text/javascript'
+      : url.pathname.endsWith('.webmanifest')
+        ? 'application/manifest+json'
+        : url.pathname.endsWith('.svg')
+          ? 'image/svg+xml'
+          : 'text/css';
+    return send(res, 200, css, mime);
   }
   if (req.method === 'GET' && url.pathname === '/') {
     return send(res, 200, layout('Gatherly', `<section class="hero intro">

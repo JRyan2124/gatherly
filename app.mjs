@@ -14,7 +14,7 @@ import { expenseInput, expensesPage } from './expenses.mjs';
 import { financeUuid, financesInput, walletPage } from './finance.mjs';
 import { activitiesPage, activityReply, createActivity } from './activities.mjs';
 import { consultationAction, consultationPage } from './consultation.mjs';
-import { itineraryInput, optionInput, planning, venueInput, venuePoll } from './planning.mjs';
+import { itineraryInput, optionInput, planning, resortPhotoUploadInput, resortSettingsInput, resortUpsertInput, venueInput, venuePoll } from './planning.mjs';
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { admin, handle, participant, send, validateResponse } from './server.mjs';
@@ -95,7 +95,11 @@ const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 async function route(req, res) {
   const url = new URL(req.url, 'http://localhost');
   const path = url.pathname;
-  if (req.method === 'GET' && ['/style.css','/tailwind.generated.css','/theme.js','/forms-client.js','/push-client.js','/sw.js','/manifest.webmanifest','/gatherly-icon.png','/gatherly-icon-512.png'].includes(path)) return handle(req, res);
+  if (req.method === 'GET' && [
+    '/style.css','/tailwind.generated.css','/theme.js','/forms-client.js','/resorts-client.js',
+    '/push-client.js','/sw.js','/manifest.webmanifest','/gatherly-icon.png','/gatherly-icon-512.png',
+    '/resorts/freedom-eco.svg','/resorts/pinkys-taha.svg','/resorts/sunflower-farm.svg','/resorts/amls-resort.svg',
+  ].includes(path)) return handle(req, res);
   if (!project || !key) {
     if (req.method === 'GET' && path === '/') {
       return page(res, 503, 'Supabase setup needed', '<p>Connect a Supabase project to enable accounts and save attendance.</p>');
@@ -110,13 +114,14 @@ async function route(req, res) {
     const allowedOrigin = `${proto}://${req.headers.host}`;
     if (req.headers.origin !== allowedOrigin) return page(res, 403, 'Request refused', '');
     const type = req.headers['content-type'] ?? '';
-    const multipart = ['/admin/venue','/admin/venue-options','/wallet/submit','/expenses','/gallery/upload'].includes(path) && type.startsWith('multipart/form-data;');
+    const multipart = ['/admin/venue','/admin/venue-options','/admin/venue-options/edit','/admin/venue-photos/add','/wallet/submit','/expenses','/gallery/upload'].includes(path) && type.startsWith('multipart/form-data;');
     if (!multipart && !type.startsWith('application/x-www-form-urlencoded')) return page(res, 415, 'Unsupported form', '');
     const chunks = [];
     let size = 0;
     for await (const chunk of req) {
       size += chunk.length;
-      if (size > (path === '/gallery/upload' ? 5263360 : multipart ? 1064960 : 8192)) return page(res, 413, 'Form too large', '<a href="/admin">Back to admin</a>');
+      const limit = ['/gallery/upload','/admin/venue-options/edit','/admin/venue-photos/add'].includes(path) ? 5263360 : multipart ? 1064960 : 8192;
+      if (size > limit) return page(res, 413, 'Form too large', '<a href="/admin">Back to admin</a>');
       chunks.push(chunk);
     }
     const body = Buffer.concat(chunks);
@@ -684,15 +689,15 @@ async function route(req, res) {
       filter: ['Event','Group'].includes(board) ? board : null, saved: url.searchParams.get('saved') === '1',
     }));
   }
-  if (path === '/venue-option-photo' && !form) {
+  if ((path === '/venue-option-photo' || path === '/venue-gallery-photo') && !form) {
     const id = url.searchParams.get('id') ?? '';
     if (!uuid.test(id)) return page(res, 404, 'Photo not found', '');
-    const image = await rpc('venue_photo', token, {target:id});
+    const image = await rpc(path === '/venue-gallery-photo' ? 'venue_photo_item' : 'venue_photo', token, {target:id});
     if (!image?.photo || !['image/jpeg','image/png','image/webp'].includes(image.photo_type)) return page(res, 404, 'Photo not found', '');
     res.writeHead(200, {'Content-Type':image.photo_type,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'});
     return res.end(Buffer.from(image.photo,'base64'));
   }
-  if (form && ['/admin/venue-options','/admin/venue-vote/phase','/app/venue-vote'].includes(path)) {
+  if (form && ['/admin/venue-options','/admin/venue-options/edit','/admin/venue-options/delete','/admin/venue-photos/add','/admin/venue-photos/manage','/admin/venue-settings','/admin/venue-finalize','/admin/venue-vote/phase','/app/venue-vote'].includes(path)) {
     const adminAction = path.startsWith('/admin/');
     if (adminAction && viewer.role !== 'admin') return page(res, 403, 'Admin access required', '');
     const back = adminAction ? '/admin' : '/app';
@@ -702,9 +707,33 @@ async function route(req, res) {
       const input = await optionInput(form);
       if (input.error) return page(res, 422, input.error, link);
       done = await rpc('venue_add', token, {option_data:input});
+    } else if (path === '/admin/venue-options/edit') {
+      const input = await resortUpsertInput(form);
+      if (input.error) return page(res, 422, input.error, link);
+      done = Boolean(await rpc('venue_upsert', token, {option_data:input}));
+    } else if (path === '/admin/venue-options/delete') {
+      const id = form.get('id') ?? '';
+      if (!uuid.test(id)) return page(res, 422, 'Invalid resort', link);
+      done = await rpc('venue_delete', token, {target:id});
+    } else if (path === '/admin/venue-photos/add') {
+      const input = await resortPhotoUploadInput(form);
+      if (input.error || !uuid.test(input.optionId)) return page(res, 422, input.error ?? 'Invalid resort', link);
+      done = Boolean(await rpc('venue_photo_add', token, {option_target:input.optionId, photo_data:{caption:input.caption, source_url:input.source_url, photo:input.photo, photo_type:input.photo_type}}));
+    } else if (path === '/admin/venue-photos/manage') {
+      const id = form.get('id') ?? '', action = form.get('action') ?? '';
+      if (!uuid.test(id) || !['move_up','move_down','delete'].includes(action)) return page(res, 422, 'Invalid photo action', link);
+      done = await rpc('venue_photo_manage', token, {action, photo_target:id});
+    } else if (path === '/admin/venue-settings') {
+      const input = resortSettingsInput(form);
+      if (input.error) return page(res, 422, input.error, link);
+      done = await rpc('venue_settings', token, {cfg:input});
+    } else if (path === '/admin/venue-finalize') {
+      const id = form.get('id') ?? '';
+      if (!uuid.test(id)) return page(res, 422, 'Choose a resort to finalize', link);
+      done = await rpc('venue_finalize', token, {target:id});
     } else if (path === '/admin/venue-vote/phase') {
       const phase = form.get('phase');
-      if (!['open','closed'].includes(phase)) return page(res, 422, 'Invalid poll status', link);
+      if (!['open','closed','reset'].includes(phase)) return page(res, 422, 'Invalid poll status', link);
       done = await rpc('venue_phase', token, {target:phase});
     } else {
       const id = form.get('id') ?? '';

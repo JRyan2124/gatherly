@@ -26,14 +26,18 @@ test('multipart venue upload preserves PNG bytes and validates peso amounts', as
   assert.match((await optionInput(parsed)).error,/peso rates/);
 });
 
-test('venue vote UI shows a single-choice ballot only before voting', () => {
+test('venue vote UI allows voting and switching vote while open, and shows totals when closed', () => {
   const options = [{id:'1',title:'Beach',location:'Boac',photo_available:true,entrance:50,cottage:0,votes:3}];
   const open = venuePoll({state:'open',options,voted:false,results_available:false},false);
   assert.match(open,/name="id"/);
   assert.match(open,/venue-option-photo/);
   assert.doesNotMatch(open,/3 votes/);
-  assert.doesNotMatch(venuePoll({state:'open',options,voted:true,results_available:false},false),/name="id"/);
-  assert.match(venuePoll({state:'closed',options,voted:true,results_available:true},false),/3 votes/);
+  const switched = venuePoll({state:'open',options,voted:true,results_available:false},false);
+  assert.match(switched,/Switch vote/);
+  assert.doesNotMatch(switched,/3 votes/);
+  const closed = venuePoll({state:'closed',options,voted:true,results_available:true},false);
+  assert.match(closed,/3 votes/);
+  assert.doesNotMatch(closed,/Switch vote/);
 });
 
 test('faculty reasons and anonymous suggestion fields are validated and safe to render', () => {
@@ -240,4 +244,61 @@ test('event config, central assignments, targeted alerts and form builder valida
   assert.match(settingsPage({title:'Outing',description:'',state:'Published',modules:['activities'],draft:null},false),/Event configuration/);
   assert.match(archivePage([],true),/No archived snapshots yet/);
   assert.match(formsPage({rows:[],admin:true,detail:false,activities:[],saved:false}),/Create form/);
+});
+
+test('resort budget estimator, upsert validation, and rich venue modal render accurately', async()=>{
+  const {estimateResortBudget,parseCottageOptions,resortSettingsInput,resortUpsertInput,venuePoll}=await import('./planning.mjs');
+  // Formula: (32 * 125) + (1200 * 2) = 4000 + 2400 = 6400; remaining = 11000 - 6400 = 4600; per person = 200
+  const est=estimateResortBudget({entrance:125,cottagePrice:1200,cottages:2,participants:32,totalBudget:11000});
+  assert.equal(est.entranceTotal,4000);
+  assert.equal(est.cottageTotal,2400);
+  assert.equal(est.totalExpenses,6400);
+  assert.equal(est.costPerParticipant,200);
+  assert.equal(est.remainingBudget,4600);
+
+  const cottages=parseCottageOptions('Small: 800 (8 pax), Medium: 1200 (12 pax), Large: 1500 (18 pax)');
+  assert.equal(cottages.length,3);
+  assert.equal(cottages[1].price,1200);
+  assert.equal(cottages[1].capacity,12);
+
+  const form=new FormData();
+  form.set('title','Freedom Eco Adventure Park');
+  form.set('location','Bunganay, Boac, Marinduque');
+  form.set('entrance','125');
+  form.set('cottage_options','Small: 800 (8 pax), Large: 1500 (18 pax)');
+  form.set('amenities','Swimming pools, Cottages, Recreational areas');
+  form.set('maps_url','https://www.google.com/maps/search/?api=1&query=Freedom');
+  form.set('rate_status','estimated');
+  form.set('visible','on');
+  const parsed=await resortUpsertInput(form);
+  assert.equal(parsed.entrance,'125');
+  assert.equal(parsed.amenities.length,3);
+  assert.equal(parsed.cottage,'800');
+
+  assert.equal(resortSettingsInput(new URLSearchParams({budget_php:'11000',default_participants:'32',default_cottages:'2'})).default_participants,32);
+  assert.ok(resortSettingsInput(new URLSearchParams({budget_php:'-5',default_participants:'32',default_cottages:'2'})).error);
+
+  const html=venuePoll({
+    state:'closed',
+    results_available:true,
+    finalized_option_id:'r1',
+    budget_php:11000,
+    default_participants:32,
+    default_cottages:2,
+    going_count:28,
+    total_votes:4,
+    options:[{
+      id:'r1',title:'Freedom Eco Adventure Park',location:'Bunganay, Boac, Marinduque',
+      entrance:125,cottage:800,
+      cottage_options:[{label:'Small',price:800,capacity:8},{label:'Medium',price:1200,capacity:12}],
+      amenities:['Swimming pools','Cottages'],
+      rate_status:'estimated',visible:true,votes:3,gallery:[],
+    }],
+  },false,'');
+  assert.match(html,/Rates are estimated and subject to confirmation/);
+  assert.match(html,/Estimated Rates/);
+  assert.match(html,/Official Outing Venue: Freedom Eco Adventure Park/);
+  assert.match(html,/75%/);
+  assert.match(html,/data-resort-modal/);
+  assert.match(html,/resorts-client\.js/);
 });

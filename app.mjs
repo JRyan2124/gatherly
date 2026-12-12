@@ -68,12 +68,25 @@ function page(res, status, title, body) {
   <link rel="stylesheet" href="/style.css"><script src="/theme.js"></script></head><body><header class="site-header"><a class="brand" href="/"><span class="brand-mark">${mark}</span><span>gatherly<span class="brand-dot" aria-hidden="true">.</span></span></a><div class="header-actions"><button type="button" class="icon-btn theme-toggle" data-theme-toggle>Dark</button></div></header>
   <main class="auth-main"><section class="card auth-card"><h1>${title}</h1>${body}</section></main></body></html>`);
 }
-const authForm = mode => `<p class="auth-subtitle">${mode === 'register' ? 'Create your Gatherly account to join the outing.' : 'Sign in to check your outing, plans, and wallet.'}</p>
-  <form method="post" action="/${mode}"><label>Email
+const eyeOpen = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+const userIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
+const shieldIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6l8-4z"/></svg>';
+
+const authForm = mode => `${mode === 'login' ? `<div class="role-switcher" data-role-switcher role="tablist" aria-label="Choose portal">
+    <span class="role-glider" aria-hidden="true"></span>
+    <button type="button" class="role-tab is-active" role="tab" aria-selected="true" data-role-choice="user">${userIcon}<span>Participant</span></button>
+    <button type="button" class="role-tab" role="tab" aria-selected="false" data-role-choice="admin">${shieldIcon}<span>Admin</span></button>
+  </div>` : ''}
+  <p class="auth-subtitle" data-auth-subtitle>${mode === 'register' ? 'Create your participant account to join the outing.' : 'Sign in to check your outing, vote on resorts, and track your wallet.'}</p>
+  <form method="post" action="/${mode}">
+  ${mode === 'login' ? '<input type="hidden" name="portal" value="user" data-role-input>' : ''}
+  <label>Email
   <input required name="email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com"></label>
-  <label>Password <input required name="password" type="password" minlength="12" maxlength="128"
-    autocomplete="${mode === 'register' ? 'new-password' : 'current-password'}" placeholder="At least 12 characters"></label>
-  <button class="auth-submit">${mode === 'register' ? 'Create account' : 'Sign in'}</button></form>
+  <label>Password
+  <span class="password-wrap"><input required name="password" type="password" minlength="12" maxlength="128"
+    autocomplete="${mode === 'register' ? 'new-password' : 'current-password'}" placeholder="At least 12 characters" data-password-input>
+    <button type="button" class="password-toggle" data-password-toggle aria-label="Show password" aria-pressed="false">${eyeOpen}</button></span></label>
+  <button class="auth-submit" data-auth-submit>${mode === 'register' ? 'Create account' : 'Sign in as Participant'}</button></form>
   <p class="auth-switch">${mode === 'register' ? 'Already have an account?' : 'New to Gatherly?'} <a href="/${mode === 'register' ? 'login' : 'register'}">${mode === 'register' ? 'Sign in' : 'Create an account'}</a></p>`;
 const signout = '<form method="post" action="/logout"><button>Sign out</button></form>';
 const profile = `<form method="post" action="/onboarding">
@@ -147,7 +160,15 @@ async function route(req, res) {
     if (email.length > 254 || password.length < 12 || password.length > 128) return page(res, 422, 'Check your account details', authForm(mode));
     try {
       const session = await api(mode === 'login' ? '/auth/v1/token?grant_type=password' : '/auth/v1/signup', { body: { email, password } });
-      if (session.access_token) return redirect(res, '/', cookie(session.access_token, Math.min(session.expires_in, 3600), isHttps));
+      if (session.access_token) {
+        const chosenPortal = mode === 'login' && form.get('portal') === 'admin' ? '/admin' : '/app';
+        let dest = mode === 'login' ? chosenPortal : '/';
+        if (dest === '/admin') {
+          const [acct] = await api(rest + 'gatherly_members?select=role&id=eq.' + encodeURIComponent(session.user?.id ?? ''), { token: session.access_token }).catch(() => []);
+          if (acct?.role !== 'admin') dest = '/app';
+        }
+        return redirect(res, dest, cookie(session.access_token, Math.min(session.expires_in, 3600), isHttps));
+      }
       return page(res, 200, 'Check your email', '<p>Confirm your email, then <a href="/login">sign in</a>.</p>');
     } catch (error) {
       if (!error.status || error.status >= 500) throw error;

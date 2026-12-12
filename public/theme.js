@@ -126,7 +126,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const copy = {
       user: {
         sub: 'Sign in to check your outing, vote on resorts, and track your wallet.',
-        cta: 'Sign in as Participant',
+        cta: 'Sign in as Member',
       },
       admin: {
         sub: 'Organizer portal — manage attendance roster, resorts, polls, and collections.',

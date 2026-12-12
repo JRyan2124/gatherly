@@ -74,10 +74,10 @@ const shieldIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 
 const authForm = mode => `${mode === 'login' ? `<div class="role-switcher" data-role-switcher role="tablist" aria-label="Choose portal">
     <span class="role-glider" aria-hidden="true"></span>
-    <button type="button" class="role-tab is-active" role="tab" aria-selected="true" data-role-choice="user">${userIcon}<span>Participant</span></button>
+    <button type="button" class="role-tab is-active" role="tab" aria-selected="true" data-role-choice="user">${userIcon}<span>Member</span></button>
     <button type="button" class="role-tab" role="tab" aria-selected="false" data-role-choice="admin">${shieldIcon}<span>Admin</span></button>
   </div>` : ''}
-  <p class="auth-subtitle" data-auth-subtitle>${mode === 'register' ? 'Create your participant account to join the outing.' : 'Sign in to check your outing, vote on resorts, and track your wallet.'}</p>
+  <p class="auth-subtitle" data-auth-subtitle>${mode === 'register' ? 'Create your member account to join the outing.' : 'Sign in to check your outing, vote on resorts, and track your wallet.'}</p>
   <form method="post" action="/${mode}">
   ${mode === 'login' ? '<input type="hidden" name="portal" value="user" data-role-input>' : ''}
   <label>Email
@@ -86,7 +86,7 @@ const authForm = mode => `${mode === 'login' ? `<div class="role-switcher" data-
   <span class="password-wrap"><input required name="password" type="password" minlength="12" maxlength="128"
     autocomplete="${mode === 'register' ? 'new-password' : 'current-password'}" placeholder="At least 12 characters" data-password-input>
     <button type="button" class="password-toggle" data-password-toggle aria-label="Show password" aria-pressed="false">${eyeOpen}</button></span></label>
-  <button class="auth-submit" data-auth-submit>${mode === 'register' ? 'Create account' : 'Sign in as Participant'}</button></form>
+  <button class="auth-submit" data-auth-submit>${mode === 'register' ? 'Create account' : 'Sign in as Member'}</button></form>
   <p class="auth-switch">${mode === 'register' ? 'Already have an account?' : 'New to Gatherly?'} <a href="/${mode === 'register' ? 'login' : 'register'}">${mode === 'register' ? 'Sign in' : 'Create an account'}</a></p>`;
 const signout = '<form method="post" action="/logout"><button>Sign out</button></form>';
 const profile = `<form method="post" action="/onboarding">

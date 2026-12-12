@@ -689,6 +689,8 @@ main {
 .role-tab {
   position: relative;
   z-index: 1;
+  width: 100%;
+  justify-self: stretch;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -702,6 +704,7 @@ main {
   color: var(--ink-soft) !important;
   font-size: 0.9rem;
   font-weight: 700;
+  text-align: center;
   cursor: pointer;
   transition: color 200ms var(--ease-out), transform 140ms var(--ease-out);
 }

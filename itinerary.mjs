@@ -179,21 +179,22 @@ export function itineraryPage({ data, admin = false, canAdmin = false, saved = '
         <span class="badge ${p.status === 'Open' ? 'badge-verified' : 'badge-phase'}">${esc(p.status)}</span>
       </div>
       <div class="direct-poll-meta">
-        ${isMulti ? `<small class="selection-counter">Selected: <strong>${own.length}</strong> of <strong>${p.max_choices}</strong> allowed options</small>` : '<small class="selection-counter">Single-choice poll · Click any card to vote or withdraw</small>'}
+        <small class="selection-counter">One member, one vote · Select one option</small>
       </div>
       <div class="direct-vote-grid">${opts.map(o => {
         const cnt = Number(tallies[o]) || 0;
         const pct = total > 0 ? Math.round((cnt / total) * 100) : 0;
         const isSelected = own.includes(o);
-        const maxReached = isMulti && !isSelected && own.length >= p.max_choices;
         const maxVotes = Math.max(0, ...opts.map(k => Number(tallies[k]) || 0));
         const isLeading = total > 0 && cnt === maxVotes && cnt > 0;
         const btnHtml = p.status === 'Open' && !admin
-          ? `<form method="post" action="/itinerary/poll-vote" class="inline-vote-form" data-direct-vote-form>
-              <input type="hidden" name="id" value="${esc(p.id)}">
-              <input type="hidden" name="toggle" value="${esc(o)}">
-              <button class="vote-btn ${isSelected ? 'is-voted' : ''}" data-vote-btn ${maxReached ? 'disabled title="Selection limit reached — deselect another option first"' : ''}>${isSelected ? '✓ Voted' : 'Vote'}</button>
-            </form>`
+          ? (isSelected
+            ? '<button type="button" class="vote-btn is-voted" disabled>✓ Voted</button>'
+            : `<form method="post" action="/itinerary/poll-vote" class="inline-vote-form" data-direct-vote-form data-has-voted="${own.length ? '1' : '0'}">
+                <input type="hidden" name="id" value="${esc(p.id)}">
+                <input type="hidden" name="toggle" value="${esc(o)}">
+                <button class="vote-btn" data-vote-btn>Vote</button>
+              </form>`)
           : p.status === 'Closed' || p.status === 'Finalized'
             ? '<button type="button" class="vote-btn is-closed" disabled>Voting Closed</button>'
             : p.status === 'Draft'
@@ -206,7 +207,7 @@ export function itineraryPage({ data, admin = false, canAdmin = false, saved = '
           </div>
           <div class="vote-opt-stats">
             <span>${cnt} ${cnt === 1 ? 'vote' : 'votes'}</span>
-            <span>${pct}%${isMulti && total > 0 ? ' of voters' : ''}</span>
+            <span>${pct}%</span>
           </div>
           <div class="vote-bar"><span style="width:${pct}%"></span></div>
           ${btnHtml}

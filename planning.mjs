@@ -523,8 +523,8 @@ export function venuePoll(poll, adminView, notice) {
         <div class="resort-card-actions">
           <button type="button" class="secondary" data-open-modal="${esc(option.id)}">View Details</button>
           ${canVote ? (isOwnChoice
-            ? `<form method="post" action="/app/venue-vote" class="inline-vote-form" data-direct-vote-form><input type="hidden" name="withdraw" value="1"><button class="vote-btn is-voted" data-vote-btn title="Click to withdraw your vote">✓ Voted</button></form>`
-            : `<form method="post" action="/app/venue-vote" class="inline-vote-form" data-direct-vote-form><input type="hidden" name="id" value="${esc(option.id)}"><button class="vote-btn" data-vote-btn>${resortIcons.check} Vote</button></form>`)
+            ? '<button type="button" class="vote-btn is-voted" disabled>✓ Voted</button>'
+            : `<form method="post" action="/app/venue-vote" class="inline-vote-form" data-direct-vote-form data-has-voted="${voted ? '1' : '0'}"><input type="hidden" name="id" value="${esc(option.id)}"><button class="vote-btn" data-vote-btn>${resortIcons.check} Vote</button></form>`)
             : state === 'closed'
               ? '<button type="button" class="vote-btn is-closed" disabled>Voting Closed</button>'
               : !adminView

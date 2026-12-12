@@ -448,7 +448,7 @@ test('simplified minimalist dashboard renders only core hub sections and hides e
   assert.match(adminHtml,/Official Outing Venue Poll/);
 });
 
-test('direct card voting renders Vote, Voted, Voting Closed, and multi-choice counters directly on cards', async()=>{
+test('strict one-member-one-vote renders Vote, Voted, Voting Closed, and Change Vote hook directly on cards', async()=>{
   const {venuePoll}=await import('./planning.mjs');
   const {itineraryPage}=await import('./itinerary.mjs');
   const openVenue=venuePoll({
@@ -459,7 +459,7 @@ test('direct card voting renders Vote, Voted, Voting Closed, and multi-choice co
     ],
   },false,'');
   assert.match(openVenue,/✓ Voted/);
-  assert.match(openVenue,/name="withdraw" value="1"/);
+  assert.match(openVenue,/data-has-voted="1"/);
   assert.match(openVenue,/data-direct-vote-form/);
   assert.match(openVenue,/voting-client\.js/);
 
@@ -475,12 +475,13 @@ test('direct card voting renders Vote, Voted, Voting Closed, and multi-choice co
       days:[{id:'d1',title:'Event Day',day_number:1,status:'Published'}],
       categories:[{name:'Games',color:'#34D399'}],
       items:[],
-      polls:[{id:'p1',title:'Preferred Event Activities',question:'Pick up to 3',category:'Activities',status:'Open',options:['Games','Swimming','Karaoke','Photos'],max_choices:3,total_votes:1,tallies:{Games:1,Swimming:1},own_choices:['Games','Swimming']}],
+      polls:[{id:'p1',title:'Preferred Event Activities',question:'Pick one',category:'Activities',status:'Open',options:['Games','Swimming','Karaoke'],max_choices:1,total_votes:1,tallies:{Games:1},own_choices:['Games']}],
       suggestions:[],
     },
     admin:false,
   });
-  assert.match(itHtml,/Selected: <strong>2<\/strong> of <strong>3<\/strong> allowed options/);
+  assert.match(itHtml,/One member, one vote/);
+  assert.match(itHtml,/data-has-voted="1"/);
   assert.match(itHtml,/✓ Voted/);
   assert.match(itHtml,/vote-option-card is-selected/);
 });

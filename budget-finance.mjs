@@ -290,11 +290,13 @@ export function budgetFinancePage({ data, admin = false, canAdmin = admin, saved
         const maxVotes = Math.max(0, ...opts.map(k => Number(tallies[k]) || 0));
         const isLeading = total > 0 && cnt === maxVotes && cnt > 0;
         const btnHtml = p.status === 'Open' && !admin
-          ? `<form method="post" action="/finance/poll-vote" class="inline-vote-form" data-direct-vote-form>
-              <input type="hidden" name="id" value="${esc(p.id)}">
-              <input type="hidden" name="choice" value="${esc(o)}">
-              <button class="vote-btn ${isSelected ? 'is-voted' : ''}" data-vote-btn>${isSelected ? '✓ Voted' : 'Vote'}</button>
-            </form>`
+          ? (isSelected
+            ? '<button type="button" class="vote-btn is-voted" disabled>✓ Voted</button>'
+            : `<form method="post" action="/finance/poll-vote" class="inline-vote-form" data-direct-vote-form data-has-voted="${p.own_choice ? '1' : '0'}">
+                <input type="hidden" name="id" value="${esc(p.id)}">
+                <input type="hidden" name="choice" value="${esc(o)}">
+                <button class="vote-btn" data-vote-btn>Vote</button>
+              </form>`)
           : p.status === 'Closed' || p.status === 'Finalized'
             ? '<button type="button" class="vote-btn is-closed" disabled>Voting Closed</button>'
             : p.status === 'Draft'

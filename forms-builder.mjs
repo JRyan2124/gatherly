@@ -1,7 +1,7 @@
 import {layout} from './server.mjs';
 import {e} from './event-tools.mjs';
 import {financeUuid as uuid} from './finance.mjs';
-const types={single:'Single choice',multiple:'Multiple choice',three:'Yes / Undecided / No',rating:'Rating (1–5)',
+const types={single:'Single choice',three:'Yes / Undecided / No',rating:'Rating (1–5)',
  ranking:'Ranking',date:'Date',budget:'Budget (PHP)',short:'Short text',long:'Long text'};
 const categories=['General feedback','Venue','Faculty','Games','Date','Budget','Food','Gift'];
 const audience=['All','Going','Activity'];
@@ -80,8 +80,7 @@ function editor(p={},activities){
     return `<details class="question-builder" ${q||i===0?'open':''}><summary>Question ${k}${q?' · '+e(q.prompt):''}</summary>
       ${input('Question text (blank skips this slot)','prompt'+k,200,q?.prompt)}
       <div class="option-fields"><label>Answer type <select name="type${k}">${Object.entries(types).map(([type,label])=>opt(type,label,q?.type)).join('')}</select></label>
-      <label>Display order <input type="number" name="order${k}" min="1" max="12" value="${k}"></label>
-      <label>Selection limit for multiple choice <input type="number" name="limit${k}" min="1" max="12" value="${q?.type==='multiple'?q.limit:''}"></label></div>
+      <label>Display order <input type="number" name="order${k}" min="1" max="12" value="${k}"></label></div>
       ${area('Options, one per line for choice or ranking','options'+k,1300,q?.options?.join('\n'))}
       <label class="vote-choice"><input type="checkbox" name="required${k}" ${q?q.required?'checked':'':'checked'}> Required when shown</label>
       <div class="option-fields"><label>Show only after question slot (optional) <input name="depends${k}" type="number" min="1" max="12" value="${e(q?.condition?.question)}"></label>

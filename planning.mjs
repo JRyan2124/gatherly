@@ -276,7 +276,7 @@ export function resortSettingsInput(form) {
     }
     deadline = deadlineRaw + ':00+08:00';
   }
-  return { budget_php, default_participants: 0, default_cottages, deadline, show_live_totals };
+  return { budget_php, default_cottages, deadline, show_live_totals };
 }
 
 function normalizeCottages(option) {
@@ -513,8 +513,8 @@ export function venuePoll(poll, adminView, notice) {
         </dl>
         ${amenities.length ? `<ul class="amenity-list">${amenities.map(a => `<li>${amenityIcon(a)}<span>${esc(a)}</span></li>`).join('')}</ul>` : ''}
         <div class="resort-est-strip" data-card-estimate>
-          <div><span>Est. total</span><strong data-est-total>${money.format(initialEst.totalExpenses)}</strong></div>
-          <div><span>Remaining</span><strong data-est-rem class="${initialEst.remainingBudget < 0 ? 'over-budget' : 'within-budget'}">${money.format(initialEst.remainingBudget)}</strong></div>
+          <div><span>Est. total</span><strong data-est-total>${goingCount > 0 ? money.format(initialEst.totalExpenses) : 'Awaiting Going'}</strong></div>
+          <div><span>Remaining</span><strong data-est-rem class="${budgetPhp > 0 ? (initialEst.remainingBudget < 0 ? 'over-budget' : 'within-budget') : ''}">${budgetPhp > 0 ? money.format(initialEst.remainingBudget) : 'Budget unset'}</strong></div>
         </div>
         ${results ? `<div class="vote-meter" aria-label="${votesCount} ${votesCount === 1 ? 'vote' : 'votes'} (${votePct}%)">
           <div class="vote-meter-head"><strong>${votesCount} ${votesCount === 1 ? 'vote' : 'votes'}</strong><span>${votePct}%</span></div>
@@ -534,11 +534,11 @@ export function venuePoll(poll, adminView, notice) {
     <div class="resort-kpi-grid" data-kpi-grid>
       <div class="resort-kpi-card">
         <span class="kpi-icon">${resortIcons.users}</span>
-        <div class="kpi-copy"><strong class="kpi-value" data-kpi-participants>${initialParticipants}</strong><span class="kpi-label">${goingCount > 0 ? 'Confirmed Going' : 'Participants'}</span></div>
+        <div class="kpi-copy"><strong class="kpi-value" data-kpi-participants>${initialParticipants}</strong><span class="kpi-label">Confirmed Going</span></div>
       </div>
       <div class="resort-kpi-card">
         <span class="kpi-icon">${resortIcons.calc}</span>
-        <div class="kpi-copy"><strong class="kpi-value" data-kpi-budget>${money.format(budgetPhp)}</strong><span class="kpi-label">Event Budget</span></div>
+        <div class="kpi-copy"><strong class="kpi-value" data-kpi-budget>${budgetPhp > 0 ? money.format(budgetPhp) : 'Not yet set'}</strong><span class="kpi-label">Event Budget</span></div>
       </div>
       <div class="resort-kpi-card">
         <span class="kpi-icon">${resortIcons.cottage}</span>

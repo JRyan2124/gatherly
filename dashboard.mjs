@@ -43,9 +43,16 @@ export function dashboardOverview({ viewer, summary, overview, poll, adminView =
     banner_url: '',
   };
 
-  const counts = summary?.counts ?? { Going: 0, Undecided: 0, Pass: 0, 'No response': 0 };
-  const registered = Number(overview?.registered_members ?? (counts.Going + counts.Undecided + counts.Pass + counts['No response'])) || 0;
+  const ssot = overview?.stats;
+  const counts = ssot ? {
+    Going: Number(ssot.going) || 0,
+    Undecided: Number(ssot.undecided) || 0,
+    Pass: Number(ssot.pass) || 0,
+    'No response': Number(ssot.no_response) || 0,
+  } : (summary?.counts ?? { Going: 0, Undecided: 0, Pass: 0, 'No response': 0 });
+  const registered = Number(ssot?.registered ?? overview?.registered_members ?? (counts.Going + counts.Undecided + counts.Pass + counts['No response'])) || 0;
   const confirmed = Number(counts.Going) || 0;
+  const responseRate = registered > 0 ? Math.round(((counts.Going + counts.Undecided + counts.Pass) / registered) * 100) : 0;
 
   const hasBudget = evt.budget !== null && evt.budget !== undefined && evt.budget !== '';
   const budgetLabel = hasBudget ? php.format(Number(evt.budget)) : 'Not yet set';
@@ -122,7 +129,7 @@ export function dashboardOverview({ viewer, summary, overview, poll, adminView =
       <span class="kpi-icon">${ico.users}</span>
       <div class="kpi-copy">
         <strong class="kpi-value">${registered}</strong>
-        <span class="kpi-label">Registered Members · ${confirmed} Going</span>
+        <span class="kpi-label">Registered · ${confirmed} Going (${responseRate}% responded)</span>
       </div>
     </div>
     <div class="resort-kpi-card">

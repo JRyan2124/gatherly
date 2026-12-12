@@ -248,13 +248,13 @@ test('event config, central assignments, targeted alerts and form builder valida
 
 test('resort budget estimator, upsert validation, and rich venue modal render accurately', async()=>{
   const {estimateResortBudget,parseCottageOptions,resortSettingsInput,resortUpsertInput,venuePoll}=await import('./planning.mjs');
-  // Formula: (32 * 125) + (1200 * 2) = 4000 + 2400 = 6400; remaining = 11000 - 6400 = 4600; per person = 200
-  const est=estimateResortBudget({entrance:125,cottagePrice:1200,cottages:2,participants:32,totalBudget:11000});
-  assert.equal(est.entranceTotal,4000);
+  // Formula: (20 * 125) + (1200 * 2) = 2500 + 2400 = 4900; remaining = 8000 - 4900 = 3100; per person = 245
+  const est=estimateResortBudget({entrance:125,cottagePrice:1200,cottages:2,participants:20,totalBudget:8000});
+  assert.equal(est.entranceTotal,2500);
   assert.equal(est.cottageTotal,2400);
-  assert.equal(est.totalExpenses,6400);
-  assert.equal(est.costPerParticipant,200);
-  assert.equal(est.remainingBudget,4600);
+  assert.equal(est.totalExpenses,4900);
+  assert.equal(est.costPerParticipant,245);
+  assert.equal(est.remainingBudget,3100);
 
   const cottages=parseCottageOptions('Small: 800 (8 pax), Medium: 1200 (12 pax), Large: 1500 (18 pax)');
   assert.equal(cottages.length,3);
@@ -275,17 +275,16 @@ test('resort budget estimator, upsert validation, and rich venue modal render ac
   assert.equal(parsed.amenities.length,3);
   assert.equal(parsed.cottage,'800');
 
-  assert.equal(resortSettingsInput(new URLSearchParams({budget_php:'11000',default_cottages:'2'})).default_cottages,2);
+  assert.equal(resortSettingsInput(new URLSearchParams({budget_php:'8000',default_cottages:'2'})).default_cottages,2);
   assert.ok(resortSettingsInput(new URLSearchParams({budget_php:'-5',default_cottages:'2'})).error);
 
   const html=venuePoll({
     state:'closed',
     results_available:true,
     finalized_option_id:'r1',
-    budget_php:11000,
-    default_participants:32,
+    budget_php:8000,
     default_cottages:2,
-    going_count:28,
+    going_count:20,
     total_votes:4,
     options:[{
       id:'r1',title:'Freedom Eco Adventure Park',location:'Bunganay, Boac, Marinduque',
@@ -352,7 +351,7 @@ test('itinerary conflict detection, validation, and role-separated UI rendering 
 
   // Role separation: admin sees Add Activity modal & edit controls; participant sees Suggest Activity only
   const sampleData={
-    event:{name:'BSIT 4D Year-End Party 2026',location:'Marinduque',expected_participants:32,status:'Planning'},
+    event:{name:'BSIT 4D Year-End Party 2026',location:'Marinduque',registered_count:0,confirmed_count:0,status:'Planning'},
     days:[{id:'d1',title:'Event Day',day_number:1,status:'Draft'}],
     categories:[{name:'Preparation',color:'#38BDF8'},{name:'Meal',color:'#FB923C'}],
     items:[{id:'i1',day_id:'d1',title:'Assembly and Attendance Checking',category:'Preparation',start_time:'07:30:00',end_time:'08:00:00',duration_mins:30,status:'Draft',visible:true}],

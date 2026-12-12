@@ -122,6 +122,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const roleInput = document.querySelector('[data-role-input]');
     const subtitle = document.querySelector('[data-auth-subtitle]');
     const submitBtn = document.querySelector('[data-auth-submit]');
+    const authSwitch = document.querySelector('[data-auth-switch]');
 
     const copy = {
       user: {
@@ -139,6 +140,7 @@ window.addEventListener('DOMContentLoaded', () => {
       switcher.classList.toggle('is-admin', isAdmin);
       card?.classList.toggle('is-admin-mode', isAdmin);
       if (roleInput) roleInput.value = isAdmin ? 'admin' : 'user';
+      if (authSwitch) authSwitch.hidden = isAdmin;
       for (const tab of tabs) {
         const active = tab.dataset.roleChoice === role;
         tab.classList.toggle('is-active', active);

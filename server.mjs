@@ -292,8 +292,9 @@ export function send(res, status, content, type = 'text/html') {
 }
 
 const styles = new Set([
-  '/style.css', '/tailwind.generated.css', '/theme.js', '/forms-client.js', '/resorts-client.js',
+  '/style.css', '/tailwind.generated.css', '/theme.js', '/forms-client.js', '/resorts-client.js', '/onboarding-client.js',
   '/push-client.js', '/sw.js', '/manifest.webmanifest', '/gatherly-icon.png', '/gatherly-icon-512.png',
+  '/data/marinduque-locations.json',
   '/resorts/freedom-eco.svg', '/resorts/pinkys-taha.svg', '/resorts/sunflower-farm.svg', '/resorts/amls-resort.svg',
 ]);
 
@@ -313,9 +314,11 @@ export async function handle(req, res) {
       ? 'text/javascript'
       : url.pathname.endsWith('.webmanifest')
         ? 'application/manifest+json'
-        : url.pathname.endsWith('.svg')
-          ? 'image/svg+xml'
-          : 'text/css';
+        : url.pathname.endsWith('.json')
+          ? 'application/json'
+          : url.pathname.endsWith('.svg')
+            ? 'image/svg+xml'
+            : 'text/css';
     return send(res, 200, css, mime);
   }
   if (req.method === 'GET' && url.pathname === '/') {

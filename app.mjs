@@ -91,7 +91,7 @@ const authForm = (mode, notice = '') => `${mode === 'login' ? `<div class="role-
     autocomplete="${mode === 'register' ? 'new-password' : 'current-password'}" placeholder="At least 12 characters" data-password-input>
     <button type="button" class="password-toggle" data-password-toggle aria-label="Show password" aria-pressed="false">${eyeOpen}</button></span></label>
   <button class="auth-submit" data-auth-submit>${mode === 'register' ? 'Create account' : 'Sign in as Member'}</button></form>
-  <p class="auth-switch">${mode === 'register' ? 'Already have an account?' : 'New to Gatherly?'} <a href="/${mode === 'register' ? 'login' : 'register'}">${mode === 'register' ? 'Sign in' : 'Create an account'}</a></p>`;
+  <p class="auth-switch" data-auth-switch>${mode === 'register' ? 'Already have an account?' : 'New to Gatherly?'} <a href="/${mode === 'register' ? 'login' : 'register'}">${mode === 'register' ? 'Sign in' : 'Create an account'}</a></p>`;
 
 const otpModal = (email = '', notice = '', error = '') => `
   <dialog class="otp-modal" data-otp-modal="open" aria-label="Verify your email">
@@ -120,12 +120,36 @@ const otpModal = (email = '', notice = '', error = '') => `
   </dialog>`;
 
 const signout = '<form method="post" action="/logout"><button>Sign out</button></form>';
-const profile = `<form method="post" action="/onboarding">
-  <label>Full name <input required name="full_name" maxlength="120"></label>
-  <label>Contact number <input required name="contact" type="tel" maxlength="120"></label>
-  <label>Starting location <input required name="starting_location" maxlength="120"></label>
-  <label>Transportation preference <input required name="vehicle" maxlength="120"></label>
-  <button>Submit profile</button></form>${signout}`;
+const profile = `<p class="auth-subtitle">Complete your details first so we can coordinate rides, attendance, and updates.</p>
+  <form method="post" action="/onboarding">
+  <label>Full name <input required name="full_name" maxlength="120" placeholder="Juan Dela Cruz" autocomplete="name"></label>
+  <label>Contact number <input required name="contact" type="tel" maxlength="120" placeholder="09XX XXX XXXX" autocomplete="tel"></label>
+  <div class="location-picker" data-location-picker>
+    <label>Search starting location (Marinduque)
+      <input type="search" placeholder="Search barangay or municipality (e.g. Bunganay, Boac)" autocomplete="off" data-loc-search></label>
+    <ul class="location-results" data-loc-results hidden></ul>
+    <div class="option-fields">
+      <label>Municipality <select required data-loc-mun><option value="">Loading Marinduque…</option></select></label>
+      <label data-loc-brgy-wrap hidden>Barangay <select data-loc-brgy><option value="">Select barangay</option></select></label>
+    </div>
+    <label data-loc-custom-wrap hidden>Specify your location <input maxlength="120" placeholder="e.g. Lucena City, Quezon" data-loc-custom></label>
+    <input type="hidden" name="starting_location" value="" data-loc-final>
+    <small data-loc-preview>Select or search your Marinduque location above.</small>
+  </div>
+  <label>Transportation preference
+    <select required name="vehicle">
+      <option value="">Choose how you plan to travel</option>
+      <option value="Motor">Motor (Motorcycle)</option>
+      <option value="Car">Car</option>
+      <option value="Van">Van</option>
+      <option value="Commute">Commute</option>
+      <option value="Makikisakay">Makikisakay / Need a ride</option>
+      <option value="Other">Other</option>
+    </select>
+  </label>
+  <button class="auth-submit">Save profile &amp; Continue</button></form>
+  <script src="/onboarding-client.js" defer></script>
+  <div class="resend-form">${signout}</div>`;
 
 async function loadPlanning(token) {
   const [[event], [photo], items] = await Promise.all([
@@ -140,8 +164,9 @@ async function route(req, res) {
   const url = new URL(req.url, 'http://localhost');
   const path = url.pathname;
   if (req.method === 'GET' && [
-    '/style.css','/tailwind.generated.css','/theme.js','/forms-client.js','/resorts-client.js',
+    '/style.css','/tailwind.generated.css','/theme.js','/forms-client.js','/resorts-client.js','/onboarding-client.js',
     '/push-client.js','/sw.js','/manifest.webmanifest','/gatherly-icon.png','/gatherly-icon-512.png',
+    '/data/marinduque-locations.json',
     '/resorts/freedom-eco.svg','/resorts/pinkys-taha.svg','/resorts/sunflower-farm.svg','/resorts/amls-resort.svg',
   ].includes(path)) return handle(req, res);
   if (!project || !key) {

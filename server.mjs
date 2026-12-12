@@ -247,10 +247,11 @@ function counters(counts) {
 export function participant(error = '', saved = false, draft, data) {
   const { counts, publicGoing } = data?.summary ?? summarize(data?.roster ?? members, data?.responses ?? votes);
   const own = draft ?? (data ? data.responses.get(data.viewer.id) : votes.get('demo'));
+  const topHero = data?.dashboard ?? `<section class="hero"><h1>Weekend getaway</h1>
+  <p>${escape(data?.venueLabel || 'Date and venue to be decided')}</p>${counters(counts)}</section>`;
   return layout('My outing', `
-  <section class="hero"><h1>Weekend getaway</h1>
-  <p>${escape(data?.venueLabel || 'Date and venue to be decided')}</p>${counters(counts)}</section>
-  <div class="columns"><section class="card"><h2>Sasama ka ba?</h2>
+  ${topHero}
+  <div class="columns" id="rsvp-card"><section class="card"><h2>Sasama ka ba?</h2>
   ${error ? `<p role="alert" class="error">${escape(error)}</p>` : ''}
   ${saved ? '<p role="status">RSVP saved.</p>' : ''}
   <form method="post" action="/app/rsvp">
@@ -274,9 +275,10 @@ export function participant(error = '', saved = false, draft, data) {
 
 export function admin(data) {
   const { counts } = data?.summary ?? summarize(data?.roster ?? members, data?.responses ?? votes);
-  return layout(data ? 'Admin' : 'Admin demo', `<section class="hero"><h1>Attendance overview</h1>
-  <p>${data ? 'Organizer portal' : 'Sample organizer portal'} · Weekend getaway</p>${counters(counts)}</section>
-  ${data?.planning ?? ''}<section class="card"><h2>Event roster</h2><div class="table"><table><thead><tr><th scope="col">Member</th>
+  const topHero = data?.dashboard ?? `<section class="hero"><h1>Attendance overview</h1>
+  <p>${data ? 'Organizer portal' : 'Sample organizer portal'} · Weekend getaway</p>${counters(counts)}</section>`;
+  return layout(data ? 'Admin' : 'Admin demo', `${topHero}
+  ${data?.planning ?? ''}<section class="card" id="event-roster"><h2>Event roster</h2><div class="table"><table><thead><tr><th scope="col">Member</th>
   <th scope="col">RSVP</th><th scope="col">Visibility</th><th scope="col">Reason</th>${data ? '<th scope="col">Access</th>' : ''}</tr></thead><tbody>
   ${(data?.all ?? members).map(member => {
     const response = (data?.responses ?? votes).get(member.id);
@@ -292,10 +294,10 @@ export function send(res, status, content, type = 'text/html') {
 }
 
 const styles = new Set([
-  '/style.css', '/tailwind.generated.css', '/theme.js', '/forms-client.js', '/resorts-client.js', '/onboarding-client.js',
+  '/style.css', '/tailwind.generated.css', '/theme.js', '/forms-client.js', '/resorts-client.js', '/onboarding-client.js', '/dashboard-client.js',
   '/push-client.js', '/sw.js', '/manifest.webmanifest', '/gatherly-icon.png', '/gatherly-icon-512.png',
   '/data/marinduque-locations.json',
-  '/resorts/freedom-eco.svg', '/resorts/pinkys-taha.svg', '/resorts/sunflower-farm.svg', '/resorts/amls-resort.svg',
+  '/resorts/hero-banner.svg', '/resorts/freedom-eco.svg', '/resorts/pinkys-taha.svg', '/resorts/sunflower-farm.svg', '/resorts/amls-resort.svg',
 ]);
 
 export async function handle(req, res) {

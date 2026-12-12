@@ -1,3 +1,4 @@
+import { dashboardOverview } from './dashboard.mjs';
 import { archivePage, assignmentsAction, assignmentsPage, eventAction, moduleFor, privateInbox, settingsPage, targetAction, targetedPage } from './admin-event.mjs';
 import { ballotAnswers, formDraft, formsPage } from './forms-builder.mjs';
 import { cashCsv, cashPage, controlInput, livePage, tournamentsPage } from './live-tools.mjs';
@@ -162,10 +163,10 @@ async function route(req, res) {
   const url = new URL(req.url, 'http://localhost');
   const path = url.pathname;
   if (req.method === 'GET' && [
-    '/style.css','/tailwind.generated.css','/theme.js','/forms-client.js','/resorts-client.js','/onboarding-client.js',
+    '/style.css','/tailwind.generated.css','/theme.js','/forms-client.js','/resorts-client.js','/onboarding-client.js','/dashboard-client.js',
     '/push-client.js','/sw.js','/manifest.webmanifest','/gatherly-icon.png','/gatherly-icon-512.png',
     '/data/marinduque-locations.json',
-    '/resorts/freedom-eco.svg','/resorts/pinkys-taha.svg','/resorts/sunflower-farm.svg','/resorts/amls-resort.svg',
+    '/resorts/hero-banner.svg','/resorts/freedom-eco.svg','/resorts/pinkys-taha.svg','/resorts/sunflower-farm.svg','/resorts/amls-resort.svg',
   ].includes(path)) return handle(req, res);
   if (!project || !key) {
     if (req.method === 'GET' && path === '/') {
@@ -884,16 +885,30 @@ async function route(req, res) {
     if (!await rpc('set_access', token, { target: id, next_state: state })) return page(res, 404, 'Participant not found', '');
     return redirect(res, '/admin');
   }
+  if (path === '/admin/milestone-toggle' && form) {
+    if (viewer.role !== 'admin') return page(res, 403, 'Admin access required', '');
+    const id = form.get('id') ?? '', done = form.get('done') === 'true';
+    if (!uuid.test(id)) return page(res, 422, 'Invalid milestone', '<a href="/admin">Back to admin</a>');
+    await rpc('milestone_toggle', token, { target: id, done }).catch(() => {});
+    return redirect(res, '/admin');
+  }
   if (path === '/admin' && !form) {
     if (viewer.role !== 'admin') return page(res, 403, 'Admin access required', '<a href="/app">Back to my outing</a>');
-    const [summary, all, responses, plan, poll] = await Promise.all([
+    const [summary, all, responses, plan, poll, overview] = await Promise.all([
       rpc('dashboard', token),
       api(rest + 'gatherly_members?select=id,name,state,role&order=name,id', { token }),
       api(rest + 'gatherly_rsvps?select=member_id,status,visibility,reason', { token }),
       loadPlanning(token),
       rpc('venue_read', token),
+      rpc('home_overview', token).catch(() => null),
     ]);
-    return send(res, 200, admin({ summary, all, planning:venuePoll(poll, true, url.searchParams.get('venue_updated') === '1' ? 'Venue poll updated.' : '') + planning({...plan, notice:url.searchParams.get('updated') === '1' ? 'Outing updated.' : ''}, true), responses: new Map(responses.map(row => [row.member_id, row])) }));
+    return send(res, 200, admin({
+      summary,
+      all,
+      dashboard: dashboardOverview({ viewer, summary, overview, poll, adminView: true }),
+      planning: venuePoll(poll, true, url.searchParams.get('venue_updated') === '1' ? 'Venue poll updated.' : '') + planning({ ...plan, notice: url.searchParams.get('updated') === '1' ? 'Outing updated.' : '' }, true),
+      responses: new Map(responses.map(row => [row.member_id, row])),
+    }));
   }
   if ((path === '/app' && !form) || (path === '/app/rsvp' && form)) {
     const result = form ? validateResponse(form) : null;
@@ -901,14 +916,22 @@ async function route(req, res) {
       await api(rest + 'gatherly_rsvps?on_conflict=member_id', { token, merge: true, body: { member_id: viewer.id, ...result } });
       return redirect(res, '/app?saved=1');
     }
-    const [summary, own, plan, poll] = await Promise.all([
+    const [summary, own, plan, poll, overview] = await Promise.all([
       rpc('dashboard', token),
       api(rest + 'gatherly_rsvps?select=status,visibility,reason&member_id=eq.' + viewer.id, { token }),
       loadPlanning(token),
       rpc('venue_read', token),
+      rpc('home_overview', token).catch(() => null),
     ]);
     return send(res, result ? 422 : 200, participant(result?.error, url.searchParams.get('saved') === '1',
-      form && Object.fromEntries(form), { summary, viewer, planning:venuePoll(poll, false) + planning(plan, false), venueLabel:[plan.event.outing_date,plan.event.venue].filter(Boolean).join(' | '), responses: new Map([[viewer.id, own[0]]]) }));
+      form && Object.fromEntries(form), {
+        summary,
+        viewer,
+        dashboard: dashboardOverview({ viewer, summary, overview, poll, adminView: false }),
+        planning: venuePoll(poll, false) + planning(plan, false),
+        venueLabel: [plan.event.outing_date, plan.event.venue].filter(Boolean).join(' | '),
+        responses: new Map([[viewer.id, own[0]]]),
+      }));
   }
   return page(res, 404, 'Page not found', '<a href="/app">Back to my outing</a>');
 }

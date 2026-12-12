@@ -1,4 +1,5 @@
 import { attendanceCsv, attendancePage, validateAttendanceSettings, validateAttendanceSubmission } from './attendance.mjs';
+import { itineraryPage, validateItineraryItem, validateSuggestion } from './itinerary.mjs';
 import { dashboardOverview } from './dashboard.mjs';
 import { archivePage, assignmentsAction, assignmentsPage, eventAction, moduleFor, privateInbox, settingsPage, targetAction, targetedPage } from './admin-event.mjs';
 import { ballotAnswers, formDraft, formsPage } from './forms-builder.mjs';
@@ -164,7 +165,7 @@ async function route(req, res) {
   const url = new URL(req.url, 'http://localhost');
   const path = url.pathname;
   if (req.method === 'GET' && [
-    '/style.css','/tailwind.generated.css','/theme.js','/forms-client.js','/resorts-client.js','/onboarding-client.js','/dashboard-client.js','/attendance-client.js',
+    '/style.css','/tailwind.generated.css','/theme.js','/forms-client.js','/resorts-client.js','/onboarding-client.js','/dashboard-client.js','/attendance-client.js','/itinerary-client.js',
     '/push-client.js','/sw.js','/manifest.webmanifest','/gatherly-icon.png','/gatherly-icon-512.png',
     '/data/marinduque-locations.json',
     '/resorts/hero-banner.svg','/resorts/freedom-eco.svg','/resorts/pinkys-taha.svg','/resorts/sunflower-farm.svg','/resorts/amls-resort.svg',
@@ -338,6 +339,74 @@ async function route(req, res) {
       }));
     }
     return page(res, 404, 'Page not found', '<a href="' + home + '">Back to attendance</a>');
+  }
+  if (path === '/itinerary' || path === '/itinerary/poll-vote' || path === '/itinerary/suggest' ||
+      (!form && path === '/admin/itinerary') ||
+      (form && ['/admin/itinerary/save','/admin/itinerary/delete','/admin/itinerary/move','/admin/itinerary/day-status','/admin/itinerary/poll-phase','/admin/itinerary/suggestion-review'].includes(path))) {
+    const adminView = path.startsWith('/admin/');
+    if (adminView && viewer.role !== 'admin') return page(res, 403, 'Admin access required', '');
+    const home = adminView ? '/admin/itinerary' : '/itinerary';
+    const back = '<a href="' + home + '">Back to itinerary</a>';
+    if (form && path === '/itinerary/poll-vote') {
+      const id = form.get('id') ?? '';
+      const chosen = form.getAll('choice').map(c => String(c).trim()).filter(Boolean);
+      if (!uuid.test(id) || !chosen.length) return page(res, 422, 'Select at least one option.', back);
+      const ok = await rpc('itinerary_poll_vote', token, { target: id, chosen });
+      if (!ok) return page(res, 409, 'Poll is closed or selection limit exceeded.', back);
+      return redirect(res, '/itinerary?saved=' + encodeURIComponent('Vote recorded!'));
+    }
+    if (form && path === '/itinerary/suggest') {
+      const input = validateSuggestion(form);
+      if (input.error) return page(res, 422, input.error, back);
+      await rpc('itinerary_suggestion_submit', token, { doc: input });
+      return redirect(res, '/itinerary?saved=' + encodeURIComponent('Activity suggestion submitted for review.'));
+    }
+    if (form && path === '/admin/itinerary/save') {
+      const input = validateItineraryItem(form);
+      if (input.error) return page(res, 422, input.error, back);
+      await rpc('itinerary_item_upsert', token, { doc: input });
+      return redirect(res, '/admin/itinerary?saved=' + encodeURIComponent('Activity saved to itinerary.'));
+    }
+    if (form && path === '/admin/itinerary/delete') {
+      const id = form.get('id') ?? '';
+      if (!uuid.test(id)) return page(res, 422, 'Invalid activity.', back);
+      await rpc('itinerary_item_delete', token, { target: id });
+      return redirect(res, '/admin/itinerary?saved=' + encodeURIComponent('Activity removed.'));
+    }
+    if (form && path === '/admin/itinerary/move') {
+      const id = form.get('id') ?? '', direction = form.get('direction') ?? '';
+      if (!uuid.test(id) || !['up','down'].includes(direction)) return page(res, 422, 'Invalid move action.', back);
+      await rpc('itinerary_item_move', token, { target: id, direction });
+      return redirect(res, '/admin/itinerary?saved=' + encodeURIComponent('Activity order updated.'));
+    }
+    if (form && path === '/admin/itinerary/day-status') {
+      const id = form.get('id') ?? '', next_status = form.get('status') ?? '';
+      if (!uuid.test(id) || !['Draft','Proposed','Published','Finalized'].includes(next_status)) return page(res, 422, 'Invalid schedule status.', back);
+      await rpc('itinerary_day_status', token, { target: id, next_status });
+      return redirect(res, '/admin/itinerary?saved=' + encodeURIComponent('Schedule status updated to ' + next_status + '.'));
+    }
+    if (form && path === '/admin/itinerary/poll-phase') {
+      const id = form.get('id') ?? '', next_status = form.get('status') ?? '';
+      if (!uuid.test(id) || !['Draft','Open','Closed','Finalized'].includes(next_status)) return page(res, 422, 'Invalid poll status.', back);
+      await rpc('itinerary_poll_phase', token, { target: id, next_status });
+      return redirect(res, '/admin/itinerary?saved=' + encodeURIComponent('Poll status updated to ' + next_status + '.'));
+    }
+    if (form && path === '/admin/itinerary/suggestion-review') {
+      const id = form.get('id') ?? '', next_status = form.get('status') ?? '', feedback = (form.get('feedback') ?? '').trim();
+      if (!uuid.test(id) || !['Pending Review','Approved','Rejected','Added to Itinerary'].includes(next_status)) return page(res, 422, 'Invalid review status.', back);
+      await rpc('itinerary_suggestion_review', token, { target: id, next_status, feedback });
+      return redirect(res, '/admin/itinerary?saved=' + encodeURIComponent('Suggestion marked as ' + next_status + '.'));
+    }
+    if (!form && path === home) {
+      const data = await rpc('itinerary_read', token).catch(() => null);
+      return send(res, 200, itineraryPage({
+        data,
+        admin: adminView,
+        canAdmin: viewer.role === 'admin',
+        saved: url.searchParams.get('saved') ?? '',
+      }));
+    }
+    return page(res, 404, 'Page not found', back);
   }
   if (path === '/admin/event-settings' || path === '/archive' || path === '/admin/archive' ||
       path === '/admin/assignments' || path.startsWith('/admin/assignments/') ||

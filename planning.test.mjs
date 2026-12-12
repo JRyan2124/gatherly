@@ -327,3 +327,46 @@ test('attendance modal validation requires reasons for Pass/Undecided, handles O
   assert.match(html,/data-att-modal="Undecided"/);
   assert.match(attendanceCsv({participants:[{name:'Ana',status:'Going',anonymous:true}]}),/"Ana","Going","Yes"/);
 });
+
+test('itinerary conflict detection, validation, and role-separated UI rendering work accurately', async()=>{
+  const {detectScheduleConflicts,validateItineraryItem,validateSuggestion,itineraryPage}=await import('./itinerary.mjs');
+  // Conflict detection: overlapping times flagged, parallel_ok and Cancelled ignored
+  const conflicts=detectScheduleConflicts([
+    {title:'Assembly',start_time:'07:30:00',end_time:'08:00:00',status:'Draft',parallel_ok:false},
+    {title:'Departure',start_time:'07:45:00',end_time:'08:30:00',status:'Draft',parallel_ok:false},
+    {title:'Parallel Prep',start_time:'07:45:00',end_time:'08:30:00',status:'Draft',parallel_ok:true},
+    {title:'Cancelled Slot',start_time:'07:45:00',end_time:'08:30:00',status:'Cancelled',parallel_ok:false},
+  ]);
+  assert.equal(conflicts.length,1);
+  assert.deepEqual(conflicts[0],['Assembly','Departure']);
+
+  // Activity validation: rejects end_time <= start_time
+  assert.ok(validateItineraryItem(new URLSearchParams({title:'Lunch',start_time:'12:00',end_time:'11:30'})).error);
+  const validItem=validateItineraryItem(new URLSearchParams({title:'Lunch',category:'Meal',start_time:'12:00',end_time:'13:00',duration_mins:'60',visible:'on'}));
+  assert.equal(validItem.title,'Lunch');
+  assert.equal(validItem.duration_mins,60);
+
+  // Suggestion validation
+  assert.ok(validateSuggestion(new URLSearchParams({title:'Bonfire',description:''})).error);
+  assert.equal(validateSuggestion(new URLSearchParams({title:'Bonfire',description:'Acoustic jam',category:'Recreation'})).title,'Bonfire');
+
+  // Role separation: admin sees Add Activity modal & edit controls; participant sees Suggest Activity only
+  const sampleData={
+    event:{name:'BSIT 4D Year-End Party 2026',location:'Marinduque',expected_participants:32,status:'Planning'},
+    days:[{id:'d1',title:'Event Day',day_number:1,status:'Draft'}],
+    categories:[{name:'Preparation',color:'#38BDF8'},{name:'Meal',color:'#FB923C'}],
+    items:[{id:'i1',day_id:'d1',title:'Assembly and Attendance Checking',category:'Preparation',start_time:'07:30:00',end_time:'08:00:00',duration_mins:30,status:'Draft',visible:true}],
+    polls:[{id:'p1',title:'Preferred Assembly Time',question:'What time?',category:'Schedule',status:'Draft',options:['6:30 AM','7:00 AM'],max_choices:1,total_votes:0,tallies:{},own_choices:[]}],
+    suggestions:[],
+  };
+  const adminHtml=itineraryPage({data:sampleData,admin:true});
+  assert.match(adminHtml,/Draft Schedule/);
+  assert.match(adminHtml,/Add Itinerary Activity/);
+  assert.match(adminHtml,/Preferred Assembly Time/);
+  assert.match(adminHtml,/itinerary-client\.js/);
+
+  const memberHtml=itineraryPage({data:sampleData,admin:false});
+  assert.match(memberHtml,/Suggest an Activity/);
+  assert.doesNotMatch(memberHtml,/Add Itinerary Activity/);
+  assert.doesNotMatch(memberHtml,/action="\/admin\/itinerary\/save"/);
+});

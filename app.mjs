@@ -1,7 +1,7 @@
 import { attendanceCsv, attendancePage, validateAttendanceSettings, validateAttendanceSubmission } from './attendance.mjs';
 import { itineraryPage, validateItineraryItem, validateSuggestion } from './itinerary.mjs';
 import { budgetFinancePage, financeReportCsv, parsePhpToCentavos, validateBudgetConfig, validateExpenseInput, validatePaymentInput } from './budget-finance.mjs';
-import { dashboardOverview } from './dashboard.mjs';
+import { simplifiedDashboardPage } from './dashboard.mjs';
 import { archivePage, assignmentsAction, assignmentsPage, eventAction, moduleFor, privateInbox, settingsPage, targetAction, targetedPage } from './admin-event.mjs';
 import { ballotAnswers, formDraft, formsPage } from './forms-builder.mjs';
 import { cashCsv, cashPage, controlInput, livePage, tournamentsPage } from './live-tools.mjs';
@@ -21,7 +21,7 @@ import { consultationAction, consultationPage } from './consultation.mjs';
 import { itineraryInput, optionInput, planning, resortPhotoUploadInput, resortSettingsInput, resortUpsertInput, venueInput, venuePoll } from './planning.mjs';
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
-import { admin, handle, participant, send, validateResponse } from './server.mjs';
+import { handle, layout, send, validateResponse } from './server.mjs';
 
 try { process.loadEnvFile(); } catch (error) { if (error.code !== 'ENOENT') throw error; }
 const { SUPABASE_URL: project, SUPABASE_PUBLISHABLE_KEY: key } = process.env;
@@ -316,7 +316,13 @@ async function route(req, res) {
         const data = await rpc('attendance_read', token).catch(() => null);
         return send(res, 409, attendancePage({ data, admin: false, canAdmin: viewer.role === 'admin', error: msg, originUrl }));
       }
-      return redirect(res, (viewer.role === 'admin' && req.headers.referer?.includes('/admin/attendance') ? '/admin/attendance' : '/attendance') + '?saved=' + encodeURIComponent(input.status));
+      const ref = req.headers.referer ?? '';
+      const dest = ref.endsWith('/app') || ref.includes('/app?')
+        ? '/app'
+        : (viewer.role === 'admin' && (ref.endsWith('/admin') || ref.includes('/admin?'))
+          ? '/admin'
+          : (viewer.role === 'admin' && ref.includes('/admin/attendance') ? '/admin/attendance' : '/attendance'));
+      return redirect(res, dest + '?saved=' + encodeURIComponent(input.status));
     }
     if (form && path === '/admin/attendance/settings') {
       const input = validateAttendanceSettings(form);
@@ -1019,8 +1025,8 @@ async function route(req, res) {
   if (form && ['/admin/venue-options','/admin/venue-options/edit','/admin/venue-options/delete','/admin/venue-photos/add','/admin/venue-photos/manage','/admin/venue-settings','/admin/venue-finalize','/admin/venue-vote/phase','/app/venue-vote'].includes(path)) {
     const adminAction = path.startsWith('/admin/');
     if (adminAction && viewer.role !== 'admin') return page(res, 403, 'Admin access required', '');
-    const back = adminAction ? '/admin' : '/app';
-    const link = '<a href="' + back + '#venue-options">Back to venue options</a>';
+    const back = adminAction ? '/admin/venues' : '/venues';
+    const link = '<a href="' + back + '">Back to venue options</a>';
     let done;
     if (path === '/admin/venue-options') {
       const input = await optionInput(form);
@@ -1060,7 +1066,14 @@ async function route(req, res) {
       done = await rpc('venue_vote', token, {target:id});
     }
     if (!done) return page(res, 409, 'Venue poll has changed', link);
-    return redirect(res, back + '?venue_updated=1#venue-options');
+    return redirect(res, back + '?venue_updated=1');
+  }
+  if ((path === '/venues' || path === '/admin/venues') && !form) {
+    const adminView = path.startsWith('/admin/');
+    if (adminView && viewer.role !== 'admin') return page(res, 403, 'Admin access required', '');
+    const poll = await rpc('venue_read', token);
+    const notice = url.searchParams.get('venue_updated') === '1' ? 'Venue poll updated.' : '';
+    return send(res, 200, layout('Venue & Voting', venuePoll(poll, adminView, notice), adminView ? 'admin' : 'app', true, viewer.role === 'admin'));
   }
   if (path === '/venue-photo' && !form) {
     const [event] = await api(rest + 'gatherly_event?id=eq.1&select=photo,photo_type', {token});
@@ -1100,20 +1113,29 @@ async function route(req, res) {
   }
   if (path === '/admin' && !form) {
     if (viewer.role !== 'admin') return page(res, 403, 'Admin access required', '<a href="/app">Back to my outing</a>');
-    const [summary, all, responses, plan, poll, overview] = await Promise.all([
-      rpc('dashboard', token),
-      api(rest + 'gatherly_members?select=id,name,state,role&order=name,id', { token }),
-      api(rest + 'gatherly_rsvps?select=member_id,status,visibility,reason', { token }),
-      loadPlanning(token),
-      rpc('venue_read', token),
+    const [overview, own, poll, finData] = await Promise.all([
       rpc('home_overview', token).catch(() => null),
+      api(rest + 'gatherly_rsvps?select=status,visibility,reason&member_id=eq.' + viewer.id, { token }),
+      rpc('venue_read', token).catch(() => null),
+      rpc('finance_read', token).catch(() => null),
     ]);
-    return send(res, 200, admin({
-      summary,
-      all,
-      dashboard: dashboardOverview({ viewer, summary, overview, poll, adminView: true }),
-      planning: venuePoll(poll, true, url.searchParams.get('venue_updated') === '1' ? 'Venue poll updated.' : '') + planning({ ...plan, notice: url.searchParams.get('updated') === '1' ? 'Outing updated.' : '' }, true),
-      responses: new Map(responses.map(row => [row.member_id, row])),
+    const openPolls = [];
+    if (poll?.state === 'open') {
+      openPolls.push({ title: 'Official Outing Venue Poll', deadline: poll.deadline ? new Date(poll.deadline).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' }) : '', voted: Boolean(poll.voted), href: '/admin/venues' });
+    }
+    const pendingItems = [];
+    const pendingPay = Number(finData?.totals?.pending_payments_count ?? 0);
+    if (pendingPay > 0) pendingItems.push({ label: `${pendingPay} payment proof${pendingPay > 1 ? 's' : ''} pending verification`, href: '/admin/finance' });
+    if (poll?.state === 'closed' && !poll?.finalized_option_id) pendingItems.push({ label: 'Venue poll closed — ready to finalize', href: '/admin/venues' });
+    return send(res, 200, simplifiedDashboardPage({
+      viewer,
+      overview,
+      ownRsvp: own[0] ?? null,
+      openPolls,
+      pendingItems,
+      adminView: true,
+      canAdmin: true,
+      saved: url.searchParams.get('saved') ? 'Attendance saved.' : '',
     }));
   }
   if ((path === '/app' && !form) || (path === '/app/rsvp' && form)) {
@@ -1122,22 +1144,24 @@ async function route(req, res) {
       await api(rest + 'gatherly_rsvps?on_conflict=member_id', { token, merge: true, body: { member_id: viewer.id, ...result } });
       return redirect(res, '/app?saved=1');
     }
-    const [summary, own, plan, poll, overview] = await Promise.all([
-      rpc('dashboard', token),
-      api(rest + 'gatherly_rsvps?select=status,visibility,reason&member_id=eq.' + viewer.id, { token }),
-      loadPlanning(token),
-      rpc('venue_read', token),
+    const [overview, own, poll] = await Promise.all([
       rpc('home_overview', token).catch(() => null),
+      api(rest + 'gatherly_rsvps?select=status,visibility,reason&member_id=eq.' + viewer.id, { token }),
+      rpc('venue_read', token).catch(() => null),
     ]);
-    return send(res, result ? 422 : 200, participant(result?.error, url.searchParams.get('saved') === '1',
-      form && Object.fromEntries(form), {
-        summary,
-        viewer,
-        dashboard: dashboardOverview({ viewer, summary, overview, poll, adminView: false }),
-        planning: venuePoll(poll, false) + planning(plan, false),
-        venueLabel: [plan.event.outing_date, plan.event.venue].filter(Boolean).join(' | '),
-        responses: new Map([[viewer.id, own[0]]]),
-      }));
+    const openPolls = [];
+    if (poll?.state === 'open') {
+      openPolls.push({ title: 'Official Outing Venue Poll', deadline: poll.deadline ? new Date(poll.deadline).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' }) : '', voted: Boolean(poll.voted), href: '/venues' });
+    }
+    return send(res, result ? 422 : 200, simplifiedDashboardPage({
+      viewer,
+      overview,
+      ownRsvp: own[0] ?? null,
+      openPolls,
+      adminView: false,
+      canAdmin: viewer.role === 'admin',
+      saved: url.searchParams.get('saved') ? 'Attendance saved.' : '',
+    }));
   }
   return page(res, 404, 'Page not found', '<a href="/app">Back to my outing</a>');
 }

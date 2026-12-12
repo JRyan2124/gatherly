@@ -78,6 +78,7 @@ function navSections(portal, live, canAdmin = false) {
           ? [{ href: '/admin', label: 'Admin dashboard', icon: icons.shield }]
           : [{ href: '/app', label: 'My outing', icon: icons.home }]),
         { href: isAdmin ? '/admin/attendance' : '/attendance', label: 'Attendance & Participants', icon: icons.home },
+        { href: isAdmin ? '/admin/venues' : '/venues', label: 'Venue & Voting', icon: icons.compass },
         { href: isAdmin ? '/admin/itinerary' : '/itinerary', label: 'Itinerary & Schedule', icon: icons.compass },
         { href: isAdmin ? '/admin/reminders' : '/reminders', label: 'Reminders & inbox', icon: icons.radio },
         { href: isAdmin ? '/admin/live' : '/live', label: 'Live outing', icon: icons.radio },
@@ -150,6 +151,7 @@ export function layout(title, content, portal = '', live = false, canAdmin = por
     ? `<nav class="desktop-nav" aria-label="Portal navigation">
         <a class="nav-link" href="${isAdmin ? '/admin' : '/app'}" ${portal ? 'aria-current="page"' : ''}>${isAdmin ? icons.shield : icons.home}<span>${isAdmin ? 'Admin' : 'Home'}</span></a>
         <a class="nav-link" href="${isAdmin ? '/admin/attendance' : '/attendance'}">${icons.radio}<span>Attendance</span></a>
+        <a class="nav-link" href="${isAdmin ? '/admin/venues' : '/venues'}">${icons.compass}<span>Venues</span></a>
         <a class="nav-link" href="${isAdmin ? '/admin/itinerary' : '/itinerary'}">${icons.compass}<span>Itinerary</span></a>
         <details class="nav-group"><summary>${icons.compass}<span>Plan</span>${icons.chevron}</summary>
           <div class="nav-dropdown">
@@ -199,7 +201,7 @@ export function layout(title, content, portal = '', live = false, canAdmin = por
     ? `<nav class="mobile-dock" aria-label="Mobile navigation">
         <a class="dock-item" href="${isAdmin ? '/admin' : '/app'}">${isAdmin ? icons.shield : icons.home}<span>${isAdmin ? 'Admin' : 'Home'}</span></a>
         <a class="dock-item" href="${isAdmin ? '/admin/attendance' : '/attendance'}">${icons.radio}<span>Attendance</span></a>
-        <a class="dock-item" href="${isAdmin ? '/admin#venue-options' : '/app#venue-options'}">${icons.compass}<span>Venue</span></a>
+        <a class="dock-item" href="${isAdmin ? '/admin/venues' : '/venues'}">${icons.compass}<span>Venue</span></a>
         <a class="dock-item" href="${isAdmin ? '/admin/finance' : '/finance'}">${icons.wallet}<span>Finance</span></a>
         <button type="button" class="dock-item" data-drawer-open aria-expanded="false" aria-controls="mobile-drawer">${icons.menu}<span>More</span></button>
       </nav>`

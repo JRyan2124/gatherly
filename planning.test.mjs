@@ -413,3 +413,37 @@ test('budget & finance uses dynamic participant count, exact centavos, and uncon
   assert.doesNotMatch(htmlMember,/Configure Event Budget/);
   assert.match(financeReportCsv({attendance:{registered:0,going:0},totals:{planned_budget_centavos:null,collected_centavos:0,expenses_centavos:0,available_cash_centavos:0}}),/"Planned Event Budget","Not yet set"/);
 });
+
+test('simplified minimalist dashboard renders only core hub sections and hides empty polls/admin tools', async()=>{
+  const {simplifiedDashboardPage}=await import('./dashboard.mjs');
+  const memberHtml=simplifiedDashboardPage({
+    viewer:{name:'Ana Santos'},
+    overview:{event:{name:'BSIT 4D Year-End Party 2026',outing_date:null,venue:'',status:'Planning',budget:null},stats:{registered:1,going:1,pass:0,undecided:0,no_response:0},announcements:[]},
+    ownRsvp:null,
+    openPolls:[],
+    adminView:false,
+    canAdmin:false,
+  });
+  assert.match(memberHtml,/Will you be joining us\?/);
+  assert.match(memberHtml,/Attendance Overview/);
+  assert.match(memberHtml,/Quick Navigation/);
+  assert.match(memberHtml,/Venue &amp; Voting/);
+  assert.match(memberHtml,/To be announced/);
+  assert.doesNotMatch(memberHtml,/Active Polls/);
+  assert.doesNotMatch(memberHtml,/Admin Quick Actions/);
+  assert.doesNotMatch(memberHtml,/Expected:/);
+
+  const adminHtml=simplifiedDashboardPage({
+    viewer:{name:'John Ryan'},
+    overview:{event:{name:'BSIT 4D Year-End Party 2026',outing_date:null,venue:'',status:'Planning',budget:null},stats:{registered:1,going:1,pass:0,undecided:0,no_response:0},announcements:[]},
+    ownRsvp:{status:'Going',visibility:'members',reason:''},
+    openPolls:[{title:'Official Outing Venue Poll',deadline:'',voted:false,href:'/admin/venues'}],
+    pendingItems:[{label:'1 payment proof pending verification',href:'/admin/finance'}],
+    adminView:true,
+    canAdmin:true,
+  });
+  assert.match(adminHtml,/Admin Quick Actions/);
+  assert.match(adminHtml,/1 payment proof pending verification/);
+  assert.match(adminHtml,/Active Polls/);
+  assert.match(adminHtml,/Official Outing Venue Poll/);
+});

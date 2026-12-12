@@ -41,9 +41,9 @@ window.addEventListener('DOMContentLoaded', () => {
   const sidebarRemWrap = document.querySelector('[data-sidebar-rem-wrap]');
 
   const updateAllCards = () => {
-    const participants = pInput ? Number(pInput.value) : 32;
-    const totalBudget = bInput ? Number(bInput.value) : 11000;
-    const cottages = cInput ? Number(cInput.value) : 2;
+    const participants = pInput ? Number(pInput.value) : 0;
+    const totalBudget = bInput ? Number(bInput.value) : 0;
+    const cottages = cInput ? Number(cInput.value) : 1;
     let minTotal = Infinity;
 
     for (const { data, card } of resorts.values()) {

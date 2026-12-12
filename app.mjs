@@ -1,5 +1,6 @@
 import { attendanceCsv, attendancePage, validateAttendanceSettings, validateAttendanceSubmission } from './attendance.mjs';
 import { itineraryPage, validateItineraryItem, validateSuggestion } from './itinerary.mjs';
+import { budgetFinancePage, financeReportCsv, parsePhpToCentavos, validateBudgetConfig, validateExpenseInput, validatePaymentInput } from './budget-finance.mjs';
 import { dashboardOverview } from './dashboard.mjs';
 import { archivePage, assignmentsAction, assignmentsPage, eventAction, moduleFor, privateInbox, settingsPage, targetAction, targetedPage } from './admin-event.mjs';
 import { ballotAnswers, formDraft, formsPage } from './forms-builder.mjs';
@@ -165,7 +166,7 @@ async function route(req, res) {
   const url = new URL(req.url, 'http://localhost');
   const path = url.pathname;
   if (req.method === 'GET' && [
-    '/style.css','/tailwind.generated.css','/theme.js','/forms-client.js','/resorts-client.js','/onboarding-client.js','/dashboard-client.js','/attendance-client.js','/itinerary-client.js',
+    '/style.css','/tailwind.generated.css','/theme.js','/forms-client.js','/resorts-client.js','/onboarding-client.js','/dashboard-client.js','/attendance-client.js','/itinerary-client.js','/finance-client.js',
     '/push-client.js','/sw.js','/manifest.webmanifest','/gatherly-icon.png','/gatherly-icon-512.png',
     '/data/marinduque-locations.json',
     '/resorts/hero-banner.svg','/resorts/freedom-eco.svg','/resorts/pinkys-taha.svg','/resorts/sunflower-farm.svg','/resorts/amls-resort.svg',
@@ -400,6 +401,90 @@ async function route(req, res) {
     if (!form && path === home) {
       const data = await rpc('itinerary_read', token).catch(() => null);
       return send(res, 200, itineraryPage({
+        data,
+        admin: adminView,
+        canAdmin: viewer.role === 'admin',
+        saved: url.searchParams.get('saved') ?? '',
+      }));
+    }
+    return page(res, 404, 'Page not found', back);
+  }
+  if (path === '/finance' || path === '/finance/payment-submit' || path === '/finance/poll-vote' ||
+      path === '/admin/finance' || path === '/admin/finance.csv' ||
+      (form && ['/admin/finance/budget','/admin/finance/allocation','/admin/finance/expense','/admin/finance/tx-void','/admin/finance/payment-verify','/admin/finance/contribution','/admin/finance/poll-phase'].includes(path))) {
+    const adminView = path.startsWith('/admin/');
+    if (adminView && viewer.role !== 'admin') return page(res, 403, 'Admin access required', '');
+    const home = adminView ? '/admin/finance' : '/finance';
+    const back = '<a href="' + home + '">Back to Budget &amp; Finance</a>';
+    if (form && path === '/finance/payment-submit') {
+      const input = validatePaymentInput(form);
+      if (input.error) return page(res, 422, input.error, back);
+      const id = await rpc('finance_payment_submit', token, { doc: input });
+      if (!id) return page(res, 409, 'Payment collection is not currently open.', back);
+      return redirect(res, '/finance?saved=' + encodeURIComponent('Payment proof submitted for verification.'));
+    }
+    if (form && path === '/finance/poll-vote') {
+      const id = form.get('id') ?? '', chosen = (form.get('choice') ?? '').trim();
+      if (!uuid.test(id) || !chosen) return page(res, 422, 'Select a poll option.', back);
+      const ok = await rpc('finance_poll_vote', token, { target: id, chosen });
+      if (!ok) return page(res, 409, 'Poll is closed or invalid option.', back);
+      return redirect(res, '/finance?saved=' + encodeURIComponent('Vote recorded!'));
+    }
+    if (form && path === '/admin/finance/budget') {
+      const input = validateBudgetConfig(form);
+      if (input.error) return page(res, 422, input.error, back);
+      await rpc('finance_budget_save', token, { cfg: input });
+      return redirect(res, '/admin/finance?saved=' + encodeURIComponent('Event budget configuration saved.'));
+    }
+    if (form && path === '/admin/finance/allocation') {
+      const id = form.get('id') ?? '', notes = (form.get('notes') ?? '').trim().slice(0, 300);
+      const amt = parsePhpToCentavos(form.get('planned_amount'), { allowNull: true, allowZero: true });
+      if (!uuid.test(id) || amt.error) return page(res, 422, amt.error ?? 'Invalid category.', back);
+      await rpc('finance_category_alloc', token, { target: id, planned: amt.value, cat_notes: notes });
+      return redirect(res, '/admin/finance?saved=' + encodeURIComponent('Category allocation updated.'));
+    }
+    if (form && path === '/admin/finance/expense') {
+      const input = validateExpenseInput(form);
+      if (input.error) return page(res, 422, input.error, back);
+      await rpc('finance_expense_add', token, { doc: input });
+      return redirect(res, '/admin/finance?saved=' + encodeURIComponent('Expense recorded in ledger.'));
+    }
+    if (form && path === '/admin/finance/tx-void') {
+      const id = form.get('id') ?? '', reason = (form.get('reason') ?? '').trim();
+      if (!uuid.test(id) || reason.length < 2) return page(res, 422, 'Provide a reason to void this transaction.', back);
+      await rpc('finance_tx_void', token, { target: id, reason });
+      return redirect(res, '/admin/finance?saved=' + encodeURIComponent('Transaction voided and logged.'));
+    }
+    if (form && path === '/admin/finance/payment-verify') {
+      const id = form.get('id') ?? '', decision = form.get('decision') ?? '', reason = (form.get('reason') ?? '').trim();
+      if (!uuid.test(id) || !['Verified','Rejected'].includes(decision)) return page(res, 422, 'Invalid verification action.', back);
+      if (decision === 'Rejected' && reason.length < 2) return page(res, 422, 'Rejection reason is required.', back);
+      const ok = await rpc('finance_payment_verify', token, { target: id, decision, reason });
+      if (!ok) return page(res, 409, 'Payment was already processed.', back);
+      return redirect(res, '/admin/finance?saved=' + encodeURIComponent('Payment marked as ' + decision + '.'));
+    }
+    if (form && path === '/admin/finance/contribution') {
+      const member_id = form.get('member_id') ?? '';
+      const input = validatePaymentInput(form);
+      if (!uuid.test(member_id) || input.error) return page(res, 422, input.error ?? 'Select a valid participant.', back);
+      const ok = await rpc('finance_contribution_record', token, { doc: { ...input, member_id } });
+      if (!ok) return page(res, 409, 'Could not record contribution.', back);
+      return redirect(res, '/admin/finance?saved=' + encodeURIComponent('Verified contribution recorded.'));
+    }
+    if (form && path === '/admin/finance/poll-phase') {
+      const id = form.get('id') ?? '', next_status = form.get('status') ?? '';
+      if (!uuid.test(id) || !['Draft','Open','Closed','Finalized'].includes(next_status)) return page(res, 422, 'Invalid poll status.', back);
+      await rpc('finance_poll_phase', token, { target: id, next_status });
+      return redirect(res, '/admin/finance?saved=' + encodeURIComponent('Financial poll updated to ' + next_status + '.'));
+    }
+    if (!form && path === '/admin/finance.csv') {
+      const data = await rpc('finance_read', token);
+      res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="gatherly-finance-report.csv"', 'Cache-Control': 'private, no-store' });
+      return res.end('\uFEFF' + financeReportCsv(data));
+    }
+    if (!form && path === home) {
+      const data = await rpc('finance_read', token).catch(() => null);
+      return send(res, 200, budgetFinancePage({
         data,
         admin: adminView,
         canAdmin: viewer.role === 'admin',

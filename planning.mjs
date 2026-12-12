@@ -45,9 +45,9 @@ function placeholderFor(title) {
 export function estimateResortBudget({
   entrance = 0,
   cottagePrice = 0,
-  cottages = 2,
-  participants = 32,
-  totalBudget = 11000,
+  cottages = 1,
+  participants = 0,
+  totalBudget = 0,
 }) {
   const p = Math.max(0, Math.round(Number(participants) || 0));
   const e = Math.max(0, Number(entrance) || 0);
@@ -260,16 +260,12 @@ export async function resortPhotoUploadInput(form) {
 }
 
 export function resortSettingsInput(form) {
-  const budget_php = value(form, 'budget_php');
-  const default_participants = Number(value(form, 'default_participants'));
-  const default_cottages = Number(value(form, 'default_cottages'));
+  const budget_php = value(form, 'budget_php') || '0';
+  const default_cottages = Number(value(form, 'default_cottages') || '1');
   const deadlineRaw = value(form, 'deadline');
   const show_live_totals = form.has('show_live_totals');
 
   if (!/^\d{1,8}(?:\.\d{1,2})?$/.test(budget_php)) return { error: 'Enter a valid total event budget.' };
-  if (!Number.isInteger(default_participants) || default_participants < 1 || default_participants > 500) {
-    return { error: 'Expected participants must be between 1 and 500.' };
-  }
   if (!Number.isInteger(default_cottages) || default_cottages < 0 || default_cottages > 50) {
     return { error: 'Default cottages must be between 0 and 50.' };
   }
@@ -280,7 +276,7 @@ export function resortSettingsInput(form) {
     }
     deadline = deadlineRaw + ':00+08:00';
   }
-  return { budget_php, default_participants, default_cottages, deadline, show_live_totals };
+  return { budget_php, default_participants: 0, default_cottages, deadline, show_live_totals };
 }
 
 function normalizeCottages(option) {
@@ -336,9 +332,8 @@ export function venuePoll(poll, adminView, notice) {
     voted = false,
     results_available: results = false,
     finalized_option_id: finalizedId = null,
-    budget_php: rawBudget = 11000,
-    default_participants: rawDefaultParticipants = 32,
-    default_cottages: rawDefaultCottages = 2,
+    budget_php: rawBudget = null,
+    default_cottages: rawDefaultCottages = 1,
     going_count: rawGoingCount = 0,
     eligible_voters: rawEligibleVoters = 0,
     total_votes: rawTotalVotes = 0,
@@ -347,12 +342,11 @@ export function venuePoll(poll, adminView, notice) {
     show_live_totals: showLiveTotals = false,
   } = poll ?? {};
 
-  const budgetPhp = Number(rawBudget) || 11000;
-  const defaultParticipants = Number(rawDefaultParticipants) || 32;
+  const budgetPhp = rawBudget !== null && rawBudget !== undefined && rawBudget !== '' ? Number(rawBudget) : 0;
   const goingCount = Number(rawGoingCount) || 0;
   const eligibleVoters = Number(rawEligibleVoters) || 0;
-  const initialParticipants = goingCount > 0 ? goingCount : defaultParticipants;
-  const defaultCottages = Number.isFinite(Number(rawDefaultCottages)) ? Number(rawDefaultCottages) : 2;
+  const initialParticipants = goingCount;
+  const defaultCottages = Number.isFinite(Number(rawDefaultCottages)) ? Number(rawDefaultCottages) : 1;
   const totalVotes = Number(rawTotalVotes) || options.reduce((sum, o) => sum + (Number(o.votes) || 0), 0);
   const participationPct = results && eligibleVoters > 0 ? Math.min(100, Math.round((totalVotes / eligibleVoters) * 100)) : 0;
   const finalizedOption = finalizedId ? options.find(o => o.id === finalizedId) : null;
@@ -584,13 +578,13 @@ export function venuePoll(poll, adminView, notice) {
 
   const sidebar = options.length ? `
     <aside class="resort-sidebar">
-      <div class="budget-summary-card" data-budget-toolbar data-going-count="${goingCount}" data-default-participants="${defaultParticipants}">
+      <div class="budget-summary-card" data-budget-toolbar data-going-count="${goingCount}" data-default-participants="${goingCount}">
         <div class="panel-head">
           <h3>${resortIcons.calc} Budget Summary</h3>
         </div>
-        <p class="panel-sub">Adjust group size, budget, or cottages to update all resort estimates live.</p>
+        <p class="panel-sub">Defaults to actual confirmed attendees (${goingCount} Going). Adjust to preview scenarios.</p>
         <div class="budget-controls">
-          <label>Participants <input type="number" min="1" max="500" value="${initialParticipants}" data-calc-participants></label>
+          <label>Participants <input type="number" min="0" max="500" value="${initialParticipants}" data-calc-participants></label>
           <label>Budget (PHP) <input type="number" min="0" max="9999999" step="100" value="${budgetPhp}" data-calc-budget></label>
           <label>Cottages <input type="number" min="0" max="50" value="${defaultCottages}" data-calc-cottages></label>
         </div>
@@ -602,7 +596,7 @@ export function venuePoll(poll, adminView, notice) {
           <span>Est. remaining budget</span>
           <strong data-sidebar-rem>${money.format(budgetPhp - (lowestCost || firstEst.totalExpenses))}</strong>
         </div>
-        <small>Default planning baseline: ${defaultParticipants} participants · ${money.format(budgetPhp)} budget.</small>
+        <small>Actual confirmed attendees: ${goingCount} Going${budgetPhp ? ` · ${money.format(budgetPhp)} planned budget` : ' · Budget not yet configured'}.</small>
       </div>
 
       <div class="voting-results-card" data-voting-panel>
@@ -647,8 +641,7 @@ export function venuePoll(poll, adminView, notice) {
         <summary>Poll &amp; budget settings</summary>
         <form method="post" action="/admin/venue-settings">
           <div class="option-fields">
-            <label>Default event budget (PHP) <input required type="number" name="budget_php" min="0" max="9999999" step="100" value="${budgetPhp}"></label>
-            <label>Default participants <input required type="number" name="default_participants" min="1" max="500" value="${defaultParticipants}"></label>
+            <label>Planned event budget (PHP) <input required type="number" name="budget_php" min="0" max="9999999" step="100" value="${budgetPhp}"></label>
             <label>Default cottages <input required type="number" name="default_cottages" min="0" max="50" value="${defaultCottages}"></label>
             <label>Poll deadline (Philippine time) <input type="datetime-local" name="deadline" value="${esc(deadlineInput)}"></label>
           </div>

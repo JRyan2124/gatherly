@@ -105,7 +105,8 @@ function navSections(portal, live, canAdmin = false) {
     {
       title: 'Finance',
       items: [
-        { href: isAdmin ? '/admin/wallet' : '/wallet', label: isAdmin ? 'Collections' : 'My wallet', icon: icons.wallet },
+        { href: isAdmin ? '/admin/finance' : '/finance', label: 'Budget & Finance', icon: icons.wallet },
+        { href: isAdmin ? '/admin/wallet' : '/wallet', label: isAdmin ? 'GCash collections' : 'My wallet', icon: icons.wallet },
         { href: '/expenses', label: 'Shared expenses', icon: icons.wallet },
         { href: '/settlements', label: 'Settlements', icon: icons.wallet },
         { href: isAdmin ? '/admin/refunds' : '/refunds', label: 'Refunds', icon: icons.wallet },
@@ -168,7 +169,8 @@ export function layout(title, content, portal = '', live = false, canAdmin = por
         <details class="nav-group"><summary>${icons.wallet}<span>${isAdmin ? 'Finance' : 'Wallet'}</span>${icons.chevron}</summary>
           <div class="nav-dropdown">
             <span class="nav-dropdown-label">Money &amp; Ledger</span>
-            <a href="${isAdmin ? '/admin/wallet' : '/wallet'}">${isAdmin ? 'Collections' : 'My wallet'}</a>
+            <a href="${isAdmin ? '/admin/finance' : '/finance'}">Budget &amp; Finance</a>
+            <a href="${isAdmin ? '/admin/wallet' : '/wallet'}">${isAdmin ? 'GCash collections' : 'My wallet'}</a>
             <a href="/expenses">Shared expenses</a>
             <a href="/settlements">Settlements</a>
             <a href="${isAdmin ? '/admin/refunds' : '/refunds'}">Refunds</a>
@@ -198,7 +200,7 @@ export function layout(title, content, portal = '', live = false, canAdmin = por
         <a class="dock-item" href="${isAdmin ? '/admin' : '/app'}">${isAdmin ? icons.shield : icons.home}<span>${isAdmin ? 'Admin' : 'Home'}</span></a>
         <a class="dock-item" href="${isAdmin ? '/admin/attendance' : '/attendance'}">${icons.radio}<span>Attendance</span></a>
         <a class="dock-item" href="${isAdmin ? '/admin#venue-options' : '/app#venue-options'}">${icons.compass}<span>Venue</span></a>
-        <a class="dock-item" href="${isAdmin ? '/admin/wallet' : '/wallet'}">${icons.wallet}<span>Finance</span></a>
+        <a class="dock-item" href="${isAdmin ? '/admin/finance' : '/finance'}">${icons.wallet}<span>Finance</span></a>
         <button type="button" class="dock-item" data-drawer-open aria-expanded="false" aria-controls="mobile-drawer">${icons.menu}<span>More</span></button>
       </nav>`
     : `<nav class="mobile-dock" aria-label="Mobile navigation">
@@ -298,7 +300,7 @@ export function send(res, status, content, type = 'text/html') {
 }
 
 const styles = new Set([
-  '/style.css', '/tailwind.generated.css', '/theme.js', '/forms-client.js', '/resorts-client.js', '/onboarding-client.js', '/dashboard-client.js', '/attendance-client.js', '/itinerary-client.js',
+  '/style.css', '/tailwind.generated.css', '/theme.js', '/forms-client.js', '/resorts-client.js', '/onboarding-client.js', '/dashboard-client.js', '/attendance-client.js', '/itinerary-client.js', '/finance-client.js',
   '/push-client.js', '/sw.js', '/manifest.webmanifest', '/gatherly-icon.png', '/gatherly-icon-512.png',
   '/data/marinduque-locations.json',
   '/resorts/hero-banner.svg', '/resorts/freedom-eco.svg', '/resorts/pinkys-taha.svg', '/resorts/sunflower-farm.svg', '/resorts/amls-resort.svg',

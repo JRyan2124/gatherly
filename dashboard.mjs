@@ -34,7 +34,6 @@ export function dashboardOverview({ viewer, summary, overview, poll, adminView =
   const evt = overview?.event ?? {
     name: 'BSIT 4D Year-End Party 2026',
     description: 'A year-end celebration and bonding activity for BSIT 4D students.',
-    expected_participants: 32,
     outing_date: null,
     location: 'Marinduque',
     venue: '',
@@ -46,13 +45,13 @@ export function dashboardOverview({ viewer, summary, overview, poll, adminView =
 
   const counts = summary?.counts ?? { Going: 0, Undecided: 0, Pass: 0, 'No response': 0 };
   const registered = Number(overview?.registered_members ?? (counts.Going + counts.Undecided + counts.Pass + counts['No response'])) || 0;
-  const expectedTarget = Number(evt.expected_participants) || 32;
-  const regPct = expectedTarget > 0 ? Math.min(100, Math.round((registered / expectedTarget) * 100)) : 0;
+  const confirmed = Number(counts.Going) || 0;
 
   const hasBudget = evt.budget !== null && evt.budget !== undefined && evt.budget !== '';
-  const budgetLabel = hasBudget ? php.format(Number(evt.budget)) : 'Not yet configured';
+  const budgetLabel = hasBudget ? php.format(Number(evt.budget)) : 'Not yet set';
   const collected = Number(overview?.collected_cents ?? 0) / 100;
   const expenses = Number(overview?.expenses_cents ?? 0) / 100;
+  const availableCash = Math.round((collected - expenses) * 100) / 100;
 
   const milestones = Array.isArray(overview?.milestones) ? overview.milestones : [];
   const milestonePct = Number(overview?.milestone_pct ?? 0) || 0;
@@ -78,7 +77,7 @@ export function dashboardOverview({ viewer, summary, overview, poll, adminView =
     { href: adminView ? '/admin/attendance' : '/attendance', icon: ico.check, title: 'Confirm Attendance', desc: `${counts.Going} Going so far` },
     { href: adminView ? '/admin/itinerary' : '/itinerary', icon: ico.cal, title: 'View Itinerary', desc: `${overview?.counts?.itinerary ?? 15} draft activities` },
     { href: '/food', icon: ico.utensils, title: 'Food Planning', desc: `${overview?.counts?.food ?? 17} menu options` },
-    { href: adminView ? '/admin/wallet' : '/wallet', icon: ico.wallet, title: 'Check Budget', desc: hasBudget ? budgetLabel : 'Budget pending' },
+    { href: adminView ? '/admin/finance' : '/finance', icon: ico.wallet, title: 'Budget & Finance', desc: hasBudget ? budgetLabel : 'Budget not yet set' },
     { href: adminView ? '/admin/preparation' : '/preparation', icon: ico.list, title: 'Tasks & Checklist', desc: `${overview?.counts?.tasks_pending ?? 17} pending tasks` },
   ];
 
@@ -122,8 +121,8 @@ export function dashboardOverview({ viewer, summary, overview, poll, adminView =
     <div class="resort-kpi-card">
       <span class="kpi-icon">${ico.users}</span>
       <div class="kpi-copy">
-        <strong class="kpi-value">${registered} <small>/ ${expectedTarget}</small></strong>
-        <span class="kpi-label">Registered Members (${regPct}%)</span>
+        <strong class="kpi-value">${registered}</strong>
+        <span class="kpi-label">Registered Members · ${confirmed} Going</span>
       </div>
     </div>
     <div class="resort-kpi-card">
@@ -231,18 +230,19 @@ export function dashboardOverview({ viewer, summary, overview, poll, adminView =
 
       <section class="card">
         <div class="panel-head">
-          <h2>${ico.wallet} Budget Overview</h2>
-          ${adminView ? '<a href="/admin/wallet">Set Budget →</a>' : '<a href="/wallet">Wallet →</a>'}
+          <h2>${ico.wallet} Budget &amp; Finance</h2>
+          ${adminView ? '<a href="/admin/finance">Manage Finance →</a>' : '<a href="/finance">View Finance →</a>'}
         </div>
         ${hasBudget ? `<dl class="report-list">
           <div><dt>Event budget</dt><dd>${esc(budgetLabel)}</dd></div>
-          <div><dt>Collected</dt><dd>${php.format(collected)}</dd></div>
-          <div><dt>Expenses</dt><dd>${php.format(expenses)}</dd></div>
+          <div><dt>Verified collected</dt><dd>${php.format(collected)}</dd></div>
+          <div><dt>Actual expenses</dt><dd>${php.format(expenses)}</dd></div>
+          <div><dt>Available cash</dt><dd>${php.format(availableCash)}</dd></div>
         </dl>` : `<div class="empty-state">
           <span class="kpi-icon">${ico.wallet}</span>
           <div>
             <strong>Budget not yet configured</strong>
-            <p>Contribution to be announced · Collected ${php.format(collected)} · Expenses ${php.format(expenses)}</p>
+            <p>Contribution to be announced · Collected ${php.format(collected)} · Expenses ${php.format(expenses)} · Available Cash ${php.format(availableCash)}</p>
           </div>
         </div>`}
       </section>

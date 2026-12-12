@@ -55,12 +55,8 @@ export function validateAttendanceSettings(form) {
   const is_open = form.has('is_open');
   const allow_updates = form.has('allow_updates');
   const allow_anonymous = form.has('allow_anonymous');
-  const expected_target = Number(form.get('expected_target'));
   const deadlineRaw = String(form.get('deadline') ?? '').trim();
 
-  if (!Number.isInteger(expected_target) || expected_target < 1 || expected_target > 500) {
-    return { error: 'Expected participant target must be between 1 and 500.' };
-  }
   let deadline = '';
   if (deadlineRaw) {
     if (!/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(deadlineRaw)) {
@@ -68,7 +64,7 @@ export function validateAttendanceSettings(form) {
     }
     deadline = deadlineRaw + ':00+08:00';
   }
-  return { is_open, allow_updates, allow_anonymous, expected_target, deadline };
+  return { is_open, allow_updates, allow_anonymous, deadline };
 }
 
 export function attendanceCsv(data) {
@@ -111,7 +107,7 @@ function fmtDate(iso) {
 
 export function attendancePage({ data, admin = false, canAdmin = false, saved = '', error = '', originUrl = '' }) {
   const evt = data?.event ?? { name: 'BSIT 4D Year-End Party 2026', outing_date: null, banner_url: '' };
-  const cfg = data?.settings ?? { is_open: true, effective_open: true, deadline: null, allow_updates: true, allow_anonymous: true, expected_target: 32 };
+  const cfg = data?.settings ?? { is_open: true, effective_open: true, deadline: null, allow_updates: true, allow_anonymous: true };
   const c = data?.counts ?? { eligible: 0, going: 0, pass: 0, undecided: 0, no_response: 0, responded: 0, anonymous: 0 };
   const own = data?.own ?? null;
   const participants = Array.isArray(data?.participants) ? data.participants : [];
@@ -250,7 +246,6 @@ export function attendancePage({ data, admin = false, canAdmin = false, saved = 
       <h2>Attendance Settings</h2>
       <form method="post" action="/admin/attendance/settings">
         <div class="option-fields">
-          <label>Expected participant target <input required type="number" name="expected_target" min="1" max="500" value="${cfg.expected_target}"></label>
           <label>Optional attendance deadline (PHT) <input type="datetime-local" name="deadline" value="${esc(deadlineInput)}"></label>
         </div>
         <label class="vote-choice"><input type="checkbox" name="is_open" ${cfg.is_open ? 'checked' : ''}> Attendance collection is open</label>
@@ -343,7 +338,7 @@ export function attendancePage({ data, admin = false, canAdmin = false, saved = 
         <div class="dash-hero-pills">
           <span class="badge ${cfg.effective_open ? 'badge-verified' : 'badge-estimated'}">${cfg.effective_open ? 'Open' : 'Closed'}</span>
           <span class="badge">${esc(dateLabel)}</span>
-          <span class="badge">${c.eligible} Registered · Target ${cfg.expected_target}</span>
+          <span class="badge">${c.eligible} Registered · ${c.going} Confirmed</span>
         </div>
       </div>
     </div>

@@ -106,7 +106,7 @@ const ico = {
 };
 
 export function itineraryPage({ data, admin = false, canAdmin = false, saved = '', error = '' }) {
-  const evt = data?.event ?? { name: 'BSIT 4D Year-End Party 2026', description: 'A year-end celebration and bonding activity for BSIT 4D students.', location: 'Marinduque', outing_date: null, expected_participants: 32, status: 'Planning', banner_url: '' };
+  const evt = data?.event ?? { name: 'BSIT 4D Year-End Party 2026', description: 'A year-end celebration and bonding activity for BSIT 4D students.', location: 'Marinduque', outing_date: null, registered_count: 0, confirmed_count: 0, status: 'Planning', banner_url: '' };
   const days = Array.isArray(data?.days) ? data.days : [];
   const day1 = days[0] ?? { id: '', day_number: 1, title: 'Event Day', status: 'Draft' };
   const categories = Array.isArray(data?.categories) && data.categories.length
@@ -297,7 +297,7 @@ export function itineraryPage({ data, admin = false, canAdmin = false, saved = '
           <span class="badge badge-phase">${esc(day1.status)} Schedule</span>
           <span class="badge">${ico.cal} Date: ${esc(dateLabel)}</span>
           <span class="badge">${ico.pin} ${esc(evt.location)}</span>
-          <span class="badge">Expected: ${evt.expected_participants} participants</span>
+          <span class="badge">${Number(evt.registered_count ?? 0)} Registered · ${Number(evt.confirmed_count ?? 0)} Going</span>
         </div>
       </div>
     </div>

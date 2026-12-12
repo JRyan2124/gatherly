@@ -275,8 +275,8 @@ test('resort budget estimator, upsert validation, and rich venue modal render ac
   assert.equal(parsed.amenities.length,3);
   assert.equal(parsed.cottage,'800');
 
-  assert.equal(resortSettingsInput(new URLSearchParams({budget_php:'11000',default_participants:'32',default_cottages:'2'})).default_participants,32);
-  assert.ok(resortSettingsInput(new URLSearchParams({budget_php:'-5',default_participants:'32',default_cottages:'2'})).error);
+  assert.equal(resortSettingsInput(new URLSearchParams({budget_php:'11000',default_cottages:'2'})).default_cottages,2);
+  assert.ok(resortSettingsInput(new URLSearchParams({budget_php:'-5',default_cottages:'2'})).error);
 
   const html=venuePoll({
     state:'closed',
@@ -317,8 +317,8 @@ test('attendance modal validation requires reasons for Pass/Undecided, handles O
   // Selecting Other requires custom explanation
   assert.ok(validateAttendanceSubmission(new URLSearchParams({status:'Pass',reason_category:'Other',reason:'   '})).error);
   assert.equal(validateAttendanceSubmission(new URLSearchParams({status:'Undecided',reason_category:'Other',reason:'Waiting for work shift'})).reason,'Waiting for work shift');
-  // Settings validation
-  assert.equal(validateAttendanceSettings(new URLSearchParams({is_open:'on',allow_updates:'on',allow_anonymous:'on',expected_target:'32'})).expected_target,32);
+  // Settings validation (no hardcoded expected_target)
+  assert.equal(validateAttendanceSettings(new URLSearchParams({is_open:'on',allow_updates:'on',allow_anonymous:'on'})).is_open,true);
   // Empty state + three modals rendered (no permanent reason textarea outside modals)
   const html=attendancePage({data:{counts:{eligible:0,going:0,pass:0,undecided:0,no_response:0,responded:0},participants:[]},admin:true});
   assert.match(html,/No participants have registered yet/);
@@ -369,4 +369,48 @@ test('itinerary conflict detection, validation, and role-separated UI rendering 
   assert.match(memberHtml,/Suggest an Activity/);
   assert.doesNotMatch(memberHtml,/Add Itinerary Activity/);
   assert.doesNotMatch(memberHtml,/action="\/admin\/itinerary\/save"/);
+});
+
+test('budget & finance uses dynamic participant count, exact centavos, and unconfigured empty state', async()=>{
+  const {parsePhpToCentavos,calculateDynamicContribution,calculateVenueEstimate,validateBudgetConfig,validateExpenseInput,validatePaymentInput,financeReportCsv,budgetFinancePage}=await import('./budget-finance.mjs');
+  // Exact centavo parsing & negative rejection
+  assert.equal(parsePhpToCentavos('1250.50').value,125050);
+  assert.equal(parsePhpToCentavos('',{allowNull:true}).value,null);
+  assert.ok(parsePhpToCentavos('-10').error);
+  assert.ok(parsePhpToCentavos('0',{allowZero:false}).error);
+
+  // Dynamic contribution: handles 0 Going without dividing by zero or substituting 32
+  const zeroAtt=calculateDynamicContribution({plannedBudgetCentavos:1000000,nonParticipantCentavos:0,goingCount:0,undecidedCount:4});
+  assert.equal(zeroAtt.waitingForAttendees,true);
+  assert.equal(zeroAtt.suggestedCentavos,null);
+  assert.equal(zeroAtt.projectedWithUndecidedCentavos,250000);
+
+  // Dynamic contribution with actual Going count + non-participant funding
+  const liveAtt=calculateDynamicContribution({plannedBudgetCentavos:1000000,nonParticipantCentavos:200000,goingCount:10,undecidedCount:6});
+  assert.equal(liveAtt.remainingNeedCentavos,800000);
+  assert.equal(liveAtt.suggestedCentavos,80000);
+  assert.equal(liveAtt.projectedWithUndecidedCentavos,50000);
+
+  // Venue cost estimate with 0 Going vs 10 Going
+  assert.equal(calculateVenueEstimate({entrance:125,cottagePrice:800,cottages:1,goingCount:0}).hasAttendees,false);
+  assert.equal(calculateVenueEstimate({entrance:125,cottagePrice:800,cottages:1,goingCount:10}).total,2050);
+
+  // Validators
+  assert.equal(validateBudgetConfig(new URLSearchParams({planned_budget:'',calc_method:'tbd',visibility:'summary'})).planned_budget_centavos,null);
+  assert.ok(validateExpenseInput(new URLSearchParams({description:'Food',amount:'0'})).error);
+  assert.equal(validateExpenseInput(new URLSearchParams({description:'Ice',amount:'150.25',method:'Cash'})).amount_centavos,15025);
+  assert.equal(validatePaymentInput(new URLSearchParams({amount:'200',method:'GCash'})).amount_centavos,20000);
+
+  // Initial unconfigured state + role separation
+  const htmlAdmin=budgetFinancePage({data:null,admin:true});
+  assert.match(htmlAdmin,/Not yet set/);
+  assert.match(htmlAdmin,/Budget not yet configured/);
+  assert.match(htmlAdmin,/Configure Event Budget/);
+  assert.match(htmlAdmin,/0 Registered · 0 Confirmed/);
+  assert.doesNotMatch(htmlAdmin,/Expected:\s*32/);
+
+  const htmlMember=budgetFinancePage({data:null,admin:false});
+  assert.match(htmlMember,/Contribution amount to be announced/);
+  assert.doesNotMatch(htmlMember,/Configure Event Budget/);
+  assert.match(financeReportCsv({attendance:{registered:0,going:0},totals:{planned_budget_centavos:null,collected_centavos:0,expenses_centavos:0,available_cash_centavos:0}}),/"Planned Event Budget","Not yet set"/);
 });

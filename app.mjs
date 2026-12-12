@@ -72,11 +72,15 @@ const eyeOpen = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 const userIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
 const shieldIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6l8-4z"/></svg>';
 
-const authForm = mode => `${mode === 'login' ? `<div class="role-switcher" data-role-switcher role="tablist" aria-label="Choose portal">
+const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]);
+const closeIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+
+const authForm = (mode, notice = '') => `${mode === 'login' ? `<div class="role-switcher" data-role-switcher role="tablist" aria-label="Choose portal">
     <span class="role-glider" aria-hidden="true"></span>
     <button type="button" class="role-tab is-active" role="tab" aria-selected="true" data-role-choice="user">${userIcon}<span>Member</span></button>
     <button type="button" class="role-tab" role="tab" aria-selected="false" data-role-choice="admin">${shieldIcon}<span>Admin</span></button>
   </div>` : ''}
+  ${notice ? `<p role="status">${escHtml(notice)}</p>` : ''}
   <p class="auth-subtitle" data-auth-subtitle>${mode === 'register' ? 'Create your member account to join the outing.' : 'Sign in to check your outing, vote on resorts, and track your wallet.'}</p>
   <form method="post" action="/${mode}">
   ${mode === 'login' ? '<input type="hidden" name="portal" value="user" data-role-input>' : ''}
@@ -88,6 +92,33 @@ const authForm = mode => `${mode === 'login' ? `<div class="role-switcher" data-
     <button type="button" class="password-toggle" data-password-toggle aria-label="Show password" aria-pressed="false">${eyeOpen}</button></span></label>
   <button class="auth-submit" data-auth-submit>${mode === 'register' ? 'Create account' : 'Sign in as Member'}</button></form>
   <p class="auth-switch">${mode === 'register' ? 'Already have an account?' : 'New to Gatherly?'} <a href="/${mode === 'register' ? 'login' : 'register'}">${mode === 'register' ? 'Sign in' : 'Create an account'}</a></p>`;
+
+const otpModal = (email = '', notice = '', error = '') => `
+  <dialog class="otp-modal" data-otp-modal="open" aria-label="Verify your email">
+    <div class="resort-modal-shell">
+      <div class="resort-modal-head">
+        <div>
+          <h2>Verify your email</h2>
+          <p class="option-location">Enter the verification code sent to <strong>${escHtml(email || 'your email')}</strong>.</p>
+        </div>
+        <button type="button" class="icon-btn" data-otp-close aria-label="Close verification modal">${closeIcon}</button>
+      </div>
+      <div class="resort-modal-body">
+        ${error ? `<p role="alert" class="error">${escHtml(error)}</p>` : ''}
+        ${notice ? `<p role="status">${escHtml(notice)}</p>` : ''}
+        <form method="post" action="/verify-email">
+          <label>Email <input required name="email" type="email" maxlength="254" autocomplete="email" value="${escHtml(email)}" placeholder="you@example.com"></label>
+          <label>Verification code <input required name="token" class="otp-input" inputmode="numeric" autocomplete="one-time-code" maxlength="12" pattern="[0-9]{4,12}" placeholder="123456" data-otp-input></label>
+          <button class="auth-submit">Verify &amp; Go to Sign in</button>
+        </form>
+        <form method="post" action="/verify-email/resend" class="resend-form">
+          <input type="hidden" name="email" value="${escHtml(email)}">
+          <button class="quiet auth-submit">Resend verification code</button>
+        </form>
+      </div>
+    </div>
+  </dialog>`;
+
 const signout = '<form method="post" action="/logout"><button>Sign out</button></form>';
 const profile = `<form method="post" action="/onboarding">
   <label>Full name <input required name="full_name" maxlength="120"></label>
@@ -154,7 +185,15 @@ async function route(req, res) {
   }
   if (['/login','/register'].includes(path)) {
     const mode = path.slice(1);
-    if (!form) return page(res, 200, mode === 'login' ? 'Sign in' : 'Create account', authForm(mode));
+    if (!form) {
+      const verifiedNotice = mode === 'login' && url.searchParams.get('verified') === '1'
+        ? 'Email verified! You can now sign in to your account.'
+        : '';
+      const verifyEmail = mode === 'register' ? (url.searchParams.get('verify') ?? '').trim() : '';
+      const resentNotice = url.searchParams.get('resent') === '1' ? 'A new verification code was sent to your email.' : '';
+      return page(res, 200, mode === 'login' ? 'Sign in' : 'Create account',
+        authForm(mode, verifiedNotice) + (verifyEmail ? otpModal(verifyEmail, resentNotice) : ''));
+    }
     const email = (form.get('email') ?? '').trim();
     const password = form.get('password') ?? '';
     if (email.length > 254 || password.length < 12 || password.length > 128) return page(res, 422, 'Check your account details', authForm(mode));
@@ -169,10 +208,36 @@ async function route(req, res) {
         }
         return redirect(res, dest, cookie(session.access_token, Math.min(session.expires_in, 3600), isHttps));
       }
-      return page(res, 200, 'Check your email', '<p>Confirm your email, then <a href="/login">sign in</a>.</p>');
+      return redirect(res, '/register?verify=' + encodeURIComponent(email));
     } catch (error) {
       if (!error.status || error.status >= 500) throw error;
       return page(res, 400, 'Could not continue', '<p>Check your credentials or try again later.</p>' + authForm(mode));
+    }
+  }
+  if (path === '/verify-email' || path === '/verify-email/resend') {
+    if (!form) {
+      const email = (url.searchParams.get('email') ?? '').trim();
+      return redirect(res, email ? '/register?verify=' + encodeURIComponent(email) : '/register');
+    }
+    const email = (form.get('email') ?? '').trim();
+    if (!email || email.length > 254) return page(res, 422, 'Create account', authForm('register') + otpModal(email, '', 'Enter the email address you registered with.'));
+    if (path === '/verify-email/resend') {
+      try {
+        await api('/auth/v1/resend', { body: { type: 'signup', email } });
+        return redirect(res, '/register?verify=' + encodeURIComponent(email) + '&resent=1');
+      } catch (error) {
+        if (!error.status || error.status >= 500) throw error;
+        return page(res, 400, 'Create account', authForm('register') + otpModal(email, '', 'Could not resend code right now. Please wait a moment and try again.'));
+      }
+    }
+    const code = (form.get('token') ?? '').replace(/\s+/g, '');
+    if (!/^\d{4,12}$/.test(code)) return page(res, 422, 'Create account', authForm('register') + otpModal(email, '', 'Enter the numeric verification code from your email.'));
+    try {
+      await api('/auth/v1/verify', { body: { email, token: code, type: 'signup' } });
+      return redirect(res, '/login?verified=1');
+    } catch (error) {
+      if (!error.status || error.status >= 500) throw error;
+      return page(res, 400, 'Create account', authForm('register') + otpModal(email, '', 'Invalid or expired code. Please check your email or resend a new code.'));
     }
   }
   if (!token) return redirect(res, '/login');

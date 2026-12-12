@@ -157,4 +157,17 @@ window.addEventListener('DOMContentLoaded', () => {
       tab.addEventListener('click', () => selectRole(tab.dataset.roleChoice));
     }
   }
+
+  // Auto-open Liquid Glass OTP verification modal after registration
+  const otpModal = document.querySelector('[data-otp-modal]');
+  if (otpModal && typeof otpModal.showModal === 'function') {
+    if (otpModal.dataset.otpModal === 'open') {
+      otpModal.showModal();
+      otpModal.querySelector('[data-otp-input]')?.focus();
+    }
+    otpModal.querySelector('[data-otp-close]')?.addEventListener('click', () => otpModal.close());
+    otpModal.addEventListener('click', event => {
+      if (event.target === otpModal) otpModal.close();
+    });
+  }
 });

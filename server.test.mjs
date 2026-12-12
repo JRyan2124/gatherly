@@ -51,3 +51,22 @@ test('participant page omits private fixture data while admin demo shows it', as
   assert.doesNotMatch((await request('GET', '/app')).body, /Alex Rivera/);
   assert.match((await request('GET', '/admin')).body, /Alex Rivera<\/th><td>Going/);
 });
+
+test('regular participant POV hides all admin links while admin POV keeps switcher', async () => {
+  const { participant } = await import('./server.mjs');
+  const summary = { counts: { Going: 1, Undecided: 0, Pass: 0, 'No response': 0 }, publicGoing: [] };
+  const userHtml = participant('', false, null, {
+    summary,
+    viewer: { id: 'u1', role: 'member' },
+    responses: new Map(),
+  });
+  assert.doesNotMatch(userHtml, /href="\/admin"/);
+  assert.doesNotMatch(userHtml, /Admin portal/);
+
+  const adminPreviewHtml = participant('', false, null, {
+    summary,
+    viewer: { id: 'a1', role: 'admin' },
+    responses: new Map(),
+  });
+  assert.match(adminPreviewHtml, /href="\/admin"/);
+});

@@ -57,7 +57,7 @@ const icons = {
   logout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
 };
 
-function navSections(portal, live) {
+function navSections(portal, live, canAdmin = false) {
   const isAdmin = portal === 'admin';
   if (!live) {
     return [
@@ -74,7 +74,9 @@ function navSections(portal, live) {
     {
       title: 'Overview',
       items: [
-        { href: '/app', label: 'My outing', icon: icons.home },
+        ...(isAdmin
+          ? [{ href: '/admin', label: 'Admin dashboard', icon: icons.shield }]
+          : [{ href: '/app', label: 'My outing', icon: icons.home }]),
         { href: isAdmin ? '/admin/reminders' : '/reminders', label: 'Reminders & inbox', icon: icons.radio },
         { href: isAdmin ? '/admin/live' : '/live', label: 'Live outing', icon: icons.radio },
       ],
@@ -121,29 +123,29 @@ function navSections(portal, live) {
     sections.push({
       title: 'Administration',
       items: [
-        { href: '/admin', label: 'Admin overview', icon: icons.shield },
         { href: '/admin/event-settings', label: 'Event settings', icon: icons.shield },
         { href: '/admin/assignments', label: 'Committees & tasks', icon: icons.shield },
         { href: '/admin/targeted', label: 'Targeted alerts', icon: icons.shield },
         { href: '/admin/reports', label: 'Reports & CSV', icon: icons.shield },
+        { href: '/app', label: 'Participant view', icon: icons.home },
       ],
     });
-  } else {
+  } else if (canAdmin) {
     sections.push({
       title: 'Organizer',
-      items: [{ href: '/admin', label: 'Admin portal', icon: icons.shield }],
+      items: [{ href: '/admin', label: 'Switch to Admin portal', icon: icons.shield }],
     });
   }
   return sections;
 }
 
-export function layout(title, content, portal = '', live = false) {
+export function layout(title, content, portal = '', live = false, canAdmin = portal === 'admin') {
   const isAdmin = portal === 'admin';
-  const sections = navSections(portal, live);
+  const sections = navSections(portal, live, canAdmin);
 
   const desktopNav = live
     ? `<nav class="desktop-nav" aria-label="Portal navigation">
-        <a class="nav-link" href="${isAdmin ? '/admin' : '/app'}" ${portal ? 'aria-current="page"' : ''}>${isAdmin ? icons.shield : icons.home}<span>${isAdmin ? 'Overview' : 'My outing'}</span></a>
+        <a class="nav-link" href="${isAdmin ? '/admin' : '/app'}" ${portal ? 'aria-current="page"' : ''}>${isAdmin ? icons.shield : icons.home}<span>${isAdmin ? 'Admin' : 'My outing'}</span></a>
         <details class="nav-group"><summary>${icons.compass}<span>Plan</span>${icons.chevron}</summary>
           <div class="nav-dropdown">
             <span class="nav-dropdown-label">Planning &amp; Fun</span>
@@ -180,7 +182,7 @@ export function layout(title, content, portal = '', live = false) {
             ${isAdmin ? '<span class="nav-dropdown-label">Admin Tools</span><a href="/admin/event-settings">Event settings</a><a href="/admin/assignments">Committees &amp; tasks</a><a href="/admin/targeted">Targeted alerts</a>' : ''}
           </div>
         </details>
-        <a class="nav-link" href="${isAdmin ? '/app' : '/admin'}">${isAdmin ? icons.home : icons.shield}<span>${isAdmin ? 'Participant' : 'Admin'}</span></a>
+        ${isAdmin ? `<a class="nav-link" href="/app">${icons.home}<span>User view</span></a>` : canAdmin ? `<a class="nav-link" href="/admin">${icons.shield}<span>Admin</span></a>` : ''}
       </nav>`
     : `<nav class="desktop-nav" aria-label="Portal navigation">
         <a class="nav-link" href="/app" ${portal === 'app' ? 'aria-current="page"' : ''}>${icons.home}<span>My outing</span></a>
@@ -225,7 +227,7 @@ export function layout(title, content, portal = '', live = false) {
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>${title} | Gatherly</title><link rel="stylesheet" href="/style.css">
   <link rel="manifest" href="/manifest.webmanifest"><script src="/theme.js"></script><link id="tailwind" rel="stylesheet" href="/tailwind.generated.css"></head>
-  <body><header class="site-header"><a href="/" class="brand"><span class="brand-mark">${icons.brand}</span><span>gatherly<span class="brand-dot" aria-hidden="true">.</span></span></a>
+  <body><header class="site-header ${isAdmin ? 'is-admin-header' : ''}"><a href="${isAdmin ? '/admin' : live ? '/app' : '/'}" class="brand"><span class="brand-mark">${icons.brand}</span><span>gatherly<span class="brand-dot" aria-hidden="true">.</span></span>${isAdmin && live ? '<span class="portal-pill">Admin</span>' : ''}</a>
   ${desktopNav}
   <div class="header-actions">
     <button type="button" class="icon-btn theme-toggle" data-theme-toggle>Dark</button>
@@ -267,7 +269,7 @@ export function participant(error = '', saved = false, draft, data) {
   <section class="card"><h2>Members sharing their attendance</h2>
   <p>Going includes members who keep their attendance private.</p>
   ${publicGoing.length ? `<ul class="member-pills">${publicGoing.map(name => `<li>${escape(name)}</li>`).join('')}</ul>`
-  : '<p>Some attendees may have chosen private attendance.</p>'}</section></div>${data?.planning ?? ''}`, 'app', Boolean(data));
+  : '<p>Some attendees may have chosen private attendance.</p>'}</section></div>${data?.planning ?? ''}`, 'app', Boolean(data), Boolean(data?.viewer?.role === 'admin'));
 }
 
 export function admin(data) {

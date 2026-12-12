@@ -121,14 +121,14 @@ async function route(req, res) {
     for await (const chunk of req) {
       size += chunk.length;
       const limit = ['/gallery/upload','/admin/venue-options/edit','/admin/venue-photos/add'].includes(path) ? 5263360 : multipart ? 1064960 : 8192;
-      if (size > limit) return page(res, 413, 'Form too large', '<a href="/admin">Back to admin</a>');
+      if (size > limit) return page(res, 413, 'Form too large', '<a href="/app">Back to Gatherly</a>');
       chunks.push(chunk);
     }
     const body = Buffer.concat(chunks);
     try {
       form = multipart ? await new Response(body, {headers:{'Content-Type':type}}).formData() : new URLSearchParams(body.toString());
     } catch {
-      return page(res, 400, 'Invalid form', '<a href="/admin">Back to admin</a>');
+      return page(res, 400, 'Invalid form', '<a href="/app">Back to Gatherly</a>');
     }
   } else if (req.method !== 'GET') {
     return page(res, 405, 'Method not allowed', '');
@@ -147,7 +147,7 @@ async function route(req, res) {
     if (email.length > 254 || password.length < 12 || password.length > 128) return page(res, 422, 'Check your account details', authForm(mode));
     try {
       const session = await api(mode === 'login' ? '/auth/v1/token?grant_type=password' : '/auth/v1/signup', { body: { email, password } });
-      if (session.access_token) return redirect(res, '/app', cookie(session.access_token, Math.min(session.expires_in, 3600), isHttps));
+      if (session.access_token) return redirect(res, '/', cookie(session.access_token, Math.min(session.expires_in, 3600), isHttps));
       return page(res, 200, 'Check your email', '<p>Confirm your email, then <a href="/login">sign in</a>.</p>');
     } catch (error) {
       if (!error.status || error.status >= 500) throw error;
@@ -166,7 +166,10 @@ async function route(req, res) {
     return redirect(res, '/app');
   }
   if (viewer.state !== 'active') return page(res, 403, viewer.state === 'pending' ? 'Waiting for approval' : 'Access blocked', signout);
-  if (path === '/' || path === '/onboarding') return redirect(res, '/app');
+  if (path === '/' || path === '/onboarding') return redirect(res, viewer.role === 'admin' ? '/admin' : '/app');
+  if ((path === '/admin' || path.startsWith('/admin/')) && viewer.role !== 'admin') {
+    return page(res, 403, 'Access denied', '<p>This section is restricted to event organizers.</p><p><a class="button" href="/app">Back to my outing</a></p>');
+  }
   const gatedModule = viewer.role === 'admin' ? null : moduleFor(path);
   if (gatedModule) {
     const cfg = await rpc('event_config', token).catch(() => null);

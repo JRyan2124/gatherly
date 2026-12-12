@@ -280,6 +280,17 @@ a:hover {
 .brand .brand-dot {
   color: var(--accent);
 }
+.portal-pill {
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.16rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--accent-border);
+}
 
 /* Desktop Navigation Bar */
 .desktop-nav {

@@ -1,3 +1,4 @@
+import { attendanceCsv, attendancePage, validateAttendanceSettings, validateAttendanceSubmission } from './attendance.mjs';
 import { dashboardOverview } from './dashboard.mjs';
 import { archivePage, assignmentsAction, assignmentsPage, eventAction, moduleFor, privateInbox, settingsPage, targetAction, targetedPage } from './admin-event.mjs';
 import { ballotAnswers, formDraft, formsPage } from './forms-builder.mjs';
@@ -163,7 +164,7 @@ async function route(req, res) {
   const url = new URL(req.url, 'http://localhost');
   const path = url.pathname;
   if (req.method === 'GET' && [
-    '/style.css','/tailwind.generated.css','/theme.js','/forms-client.js','/resorts-client.js','/onboarding-client.js','/dashboard-client.js',
+    '/style.css','/tailwind.generated.css','/theme.js','/forms-client.js','/resorts-client.js','/onboarding-client.js','/dashboard-client.js','/attendance-client.js',
     '/push-client.js','/sw.js','/manifest.webmanifest','/gatherly-icon.png','/gatherly-icon-512.png',
     '/data/marinduque-locations.json',
     '/resorts/hero-banner.svg','/resorts/freedom-eco.svg','/resorts/pinkys-taha.svg','/resorts/sunflower-farm.svg','/resorts/amls-resort.svg',
@@ -286,6 +287,57 @@ async function route(req, res) {
     if (cfg?.modules && !cfg.modules.includes(gatedModule)) {
       return page(res, 403, 'Module unavailable', '<p>This module is currently turned off for this outing.</p><p><a href="/app">Back to my outing</a></p>');
     }
+  }
+  if (path === '/attendance' || path === '/attendance/submit' || path === '/admin/attendance' || path === '/admin/attendance/settings' || path === '/admin/attendance.csv') {
+    const adminView = path.startsWith('/admin/');
+    if (adminView && viewer.role !== 'admin') return page(res, 403, 'Admin access required', '');
+    const home = adminView ? '/admin/attendance' : '/attendance';
+    const originUrl = `${proto}://${req.headers.host}`;
+    if (form && path === '/attendance/submit') {
+      const input = validateAttendanceSubmission(form);
+      if (input.error) {
+        const data = await rpc('attendance_read', token).catch(() => null);
+        return send(res, 422, attendancePage({ data, admin: false, canAdmin: viewer.role === 'admin', error: input.error, originUrl }));
+      }
+      const outcome = await rpc('attendance_submit', token, {
+        next_status: input.status,
+        next_visibility: input.visibility,
+        next_category: input.reason_category,
+        next_reason: input.reason,
+      });
+      if (outcome !== 'saved') {
+        const msg = outcome === 'closed'
+          ? 'Attendance collection is currently closed.'
+          : outcome === 'updates_locked'
+            ? 'Attendance responses can no longer be updated.'
+            : 'Please provide a valid reason for Pass or Undecided.';
+        const data = await rpc('attendance_read', token).catch(() => null);
+        return send(res, 409, attendancePage({ data, admin: false, canAdmin: viewer.role === 'admin', error: msg, originUrl }));
+      }
+      return redirect(res, (viewer.role === 'admin' && req.headers.referer?.includes('/admin/attendance') ? '/admin/attendance' : '/attendance') + '?saved=' + encodeURIComponent(input.status));
+    }
+    if (form && path === '/admin/attendance/settings') {
+      const input = validateAttendanceSettings(form);
+      if (input.error) return page(res, 422, input.error, '<a href="/admin/attendance">Back to attendance</a>');
+      await rpc('attendance_settings_write', token, { cfg: input });
+      return redirect(res, '/admin/attendance?saved=settings');
+    }
+    if (!form && path === '/admin/attendance.csv') {
+      const data = await rpc('attendance_read', token);
+      res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="gatherly-attendance.csv"', 'Cache-Control': 'private, no-store' });
+      return res.end('\uFEFF' + attendanceCsv(data));
+    }
+    if (!form && path === home) {
+      const data = await rpc('attendance_read', token).catch(() => null);
+      return send(res, 200, attendancePage({
+        data,
+        admin: adminView,
+        canAdmin: viewer.role === 'admin',
+        saved: url.searchParams.get('saved') ?? '',
+        originUrl,
+      }));
+    }
+    return page(res, 404, 'Page not found', '<a href="' + home + '">Back to attendance</a>');
   }
   if (path === '/admin/event-settings' || path === '/archive' || path === '/admin/archive' ||
       path === '/admin/assignments' || path.startsWith('/admin/assignments/') ||

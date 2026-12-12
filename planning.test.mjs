@@ -302,3 +302,28 @@ test('resort budget estimator, upsert validation, and rich venue modal render ac
   assert.match(html,/data-resort-modal/);
   assert.match(html,/resorts-client\.js/);
 });
+
+test('attendance modal validation requires reasons for Pass/Undecided, handles Other, and renders empty state', async()=>{
+  const {validateAttendanceSubmission,validateAttendanceSettings,attendancePage,attendanceCsv}=await import('./attendance.mjs');
+  // Going needs no reason and clears stale reason
+  assert.deepEqual(validateAttendanceSubmission(new URLSearchParams({status:'Going',reason:'old'})),{
+    status:'Going',visibility:'members',reason_category:'',reason:'',
+  });
+  // Going with anonymous toggle
+  assert.equal(validateAttendanceSubmission(new URLSearchParams({status:'Going',anonymous:'on'})).visibility,'private');
+  // Pass requires reason
+  assert.ok(validateAttendanceSubmission(new URLSearchParams({status:'Pass',reason:'   '})).error);
+  assert.equal(validateAttendanceSubmission(new URLSearchParams({status:'Pass',reason_category:'Schedule conflict'})).reason,'Schedule conflict');
+  // Selecting Other requires custom explanation
+  assert.ok(validateAttendanceSubmission(new URLSearchParams({status:'Pass',reason_category:'Other',reason:'   '})).error);
+  assert.equal(validateAttendanceSubmission(new URLSearchParams({status:'Undecided',reason_category:'Other',reason:'Waiting for work shift'})).reason,'Waiting for work shift');
+  // Settings validation
+  assert.equal(validateAttendanceSettings(new URLSearchParams({is_open:'on',allow_updates:'on',allow_anonymous:'on',expected_target:'32'})).expected_target,32);
+  // Empty state + three modals rendered (no permanent reason textarea outside modals)
+  const html=attendancePage({data:{counts:{eligible:0,going:0,pass:0,undecided:0,no_response:0,responded:0},participants:[]},admin:true});
+  assert.match(html,/No participants have registered yet/);
+  assert.match(html,/data-att-modal="Going"/);
+  assert.match(html,/data-att-modal="Pass"/);
+  assert.match(html,/data-att-modal="Undecided"/);
+  assert.match(attendanceCsv({participants:[{name:'Ana',status:'Going',anonymous:true}]}),/"Ana","Going","Yes"/);
+});

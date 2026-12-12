@@ -75,7 +75,7 @@ export function dashboardOverview({ viewer, summary, overview, poll, adminView =
 
   const quickActions = [
     { href: '#venue-options', icon: ico.pin, title: 'Vote for Venue', desc: `${options.length || 4} Marinduque resorts`, highlight: true },
-    { href: adminView ? '/admin' : '#rsvp-card', icon: ico.check, title: 'Confirm Attendance', desc: `${counts.Going} Going so far` },
+    { href: adminView ? '/admin/attendance' : '/attendance', icon: ico.check, title: 'Confirm Attendance', desc: `${counts.Going} Going so far` },
     { href: adminView ? '/admin/activities' : '/activities', icon: ico.sparkles, title: 'Games & Activities', desc: `${overview?.counts?.games ?? 12} activity ideas` },
     { href: '/food', icon: ico.utensils, title: 'Food Planning', desc: `${overview?.counts?.food ?? 17} menu options` },
     { href: adminView ? '/admin/wallet' : '/wallet', icon: ico.wallet, title: 'Check Budget', desc: hasBudget ? budgetLabel : 'Budget pending' },

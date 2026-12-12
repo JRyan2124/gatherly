@@ -77,6 +77,7 @@ function navSections(portal, live, canAdmin = false) {
         ...(isAdmin
           ? [{ href: '/admin', label: 'Admin dashboard', icon: icons.shield }]
           : [{ href: '/app', label: 'My outing', icon: icons.home }]),
+        { href: isAdmin ? '/admin/attendance' : '/attendance', label: 'Attendance & Participants', icon: icons.home },
         { href: isAdmin ? '/admin/reminders' : '/reminders', label: 'Reminders & inbox', icon: icons.radio },
         { href: isAdmin ? '/admin/live' : '/live', label: 'Live outing', icon: icons.radio },
       ],
@@ -145,7 +146,8 @@ export function layout(title, content, portal = '', live = false, canAdmin = por
 
   const desktopNav = live
     ? `<nav class="desktop-nav" aria-label="Portal navigation">
-        <a class="nav-link" href="${isAdmin ? '/admin' : '/app'}" ${portal ? 'aria-current="page"' : ''}>${isAdmin ? icons.shield : icons.home}<span>${isAdmin ? 'Admin' : 'My outing'}</span></a>
+        <a class="nav-link" href="${isAdmin ? '/admin' : '/app'}" ${portal ? 'aria-current="page"' : ''}>${isAdmin ? icons.shield : icons.home}<span>${isAdmin ? 'Admin' : 'Home'}</span></a>
+        <a class="nav-link" href="${isAdmin ? '/admin/attendance' : '/attendance'}">${icons.radio}<span>Attendance</span></a>
         <details class="nav-group"><summary>${icons.compass}<span>Plan</span>${icons.chevron}</summary>
           <div class="nav-dropdown">
             <span class="nav-dropdown-label">Planning &amp; Fun</span>
@@ -192,9 +194,9 @@ export function layout(title, content, portal = '', live = false, canAdmin = por
   const mobileDock = live
     ? `<nav class="mobile-dock" aria-label="Mobile navigation">
         <a class="dock-item" href="${isAdmin ? '/admin' : '/app'}">${isAdmin ? icons.shield : icons.home}<span>${isAdmin ? 'Admin' : 'Home'}</span></a>
-        <a class="dock-item" href="${isAdmin ? '/admin/consultation' : '/consultation'}">${icons.compass}<span>Plan</span></a>
-        <a class="dock-item" href="${isAdmin ? '/admin/wallet' : '/wallet'}">${icons.wallet}<span>${isAdmin ? 'Finance' : 'Wallet'}</span></a>
-        <a class="dock-item" href="${isAdmin ? '/admin/live' : '/gallery'}">${isAdmin ? icons.radio : icons.camera}<span>${isAdmin ? 'Live' : 'Gallery'}</span></a>
+        <a class="dock-item" href="${isAdmin ? '/admin/attendance' : '/attendance'}">${icons.radio}<span>Attendance</span></a>
+        <a class="dock-item" href="${isAdmin ? '/admin#venue-options' : '/app#venue-options'}">${icons.compass}<span>Venue</span></a>
+        <a class="dock-item" href="${isAdmin ? '/admin/wallet' : '/wallet'}">${icons.wallet}<span>Finance</span></a>
         <button type="button" class="dock-item" data-drawer-open aria-expanded="false" aria-controls="mobile-drawer">${icons.menu}<span>More</span></button>
       </nav>`
     : `<nav class="mobile-dock" aria-label="Mobile navigation">
@@ -294,7 +296,7 @@ export function send(res, status, content, type = 'text/html') {
 }
 
 const styles = new Set([
-  '/style.css', '/tailwind.generated.css', '/theme.js', '/forms-client.js', '/resorts-client.js', '/onboarding-client.js', '/dashboard-client.js',
+  '/style.css', '/tailwind.generated.css', '/theme.js', '/forms-client.js', '/resorts-client.js', '/onboarding-client.js', '/dashboard-client.js', '/attendance-client.js',
   '/push-client.js', '/sw.js', '/manifest.webmanifest', '/gatherly-icon.png', '/gatherly-icon-512.png',
   '/data/marinduque-locations.json',
   '/resorts/hero-banner.svg', '/resorts/freedom-eco.svg', '/resorts/pinkys-taha.svg', '/resorts/sunflower-farm.svg', '/resorts/amls-resort.svg',

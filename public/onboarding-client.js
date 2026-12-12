@@ -7,8 +7,6 @@ window.addEventListener('DOMContentLoaded', async () => {
   const munSelect = picker.querySelector('[data-loc-mun]');
   const brgySelect = picker.querySelector('[data-loc-brgy]');
   const brgyWrap = picker.querySelector('[data-loc-brgy-wrap]');
-  const customWrap = picker.querySelector('[data-loc-custom-wrap]');
-  const customInput = picker.querySelector('[data-loc-custom]');
   const finalInput = picker.querySelector('[data-loc-final]');
   const preview = picker.querySelector('[data-loc-preview]');
 
@@ -32,14 +30,12 @@ window.addEventListener('DOMContentLoaded', async () => {
       }
     }
   } catch {
-    // Fallback to custom input if fetch fails
+    // ignore fetch error
   }
 
   const syncFinal = () => {
     let val = '';
-    if (munSelect.value === '__other__') {
-      val = (customInput.value || '').trim();
-    } else if (munSelect.value && brgySelect.value) {
+    if (munSelect.value && brgySelect.value) {
       val = `${brgySelect.value}, ${munSelect.value}, Marinduque`;
     } else if (munSelect.value) {
       val = `${munSelect.value}, Marinduque`;
@@ -62,7 +58,6 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
   };
 
-  // Populate municipalities
   munSelect.innerHTML = '<option value="">Select municipality</option>';
   for (const m of municipalities) {
     const opt = document.createElement('option');
@@ -70,25 +65,16 @@ window.addEventListener('DOMContentLoaded', async () => {
     opt.textContent = m.name;
     munSelect.appendChild(opt);
   }
-  const otherOpt = document.createElement('option');
-  otherOpt.value = '__other__';
-  otherOpt.textContent = 'Outside Marinduque / Other';
-  munSelect.appendChild(otherOpt);
 
   munSelect.addEventListener('change', () => {
-    const isOther = munSelect.value === '__other__';
-    if (brgyWrap) brgyWrap.hidden = isOther || !munSelect.value;
-    if (customWrap) customWrap.hidden = !isOther;
-    brgySelect.required = !isOther && Boolean(munSelect.value);
-    customInput.required = isOther;
-    if (!isOther) populateBarangays(munSelect.value);
+    if (brgyWrap) brgyWrap.hidden = !munSelect.value;
+    brgySelect.required = Boolean(munSelect.value);
+    populateBarangays(munSelect.value);
     syncFinal();
   });
 
   brgySelect.addEventListener('change', syncFinal);
-  customInput.addEventListener('input', syncFinal);
 
-  // Live search across all 218 Marinduque barangays
   const hideResults = () => {
     resultsList.innerHTML = '';
     resultsList.hidden = true;
@@ -99,7 +85,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (!q) return hideResults();
     const matches = flat.filter(item => item.key.includes(q)).slice(0, 8);
     if (!matches.length) {
-      resultsList.innerHTML = '<li class="location-empty">No Marinduque barangay matched. Choose "Outside Marinduque / Other" below.</li>';
+      resultsList.innerHTML = '<li class="location-empty">No matching Marinduque barangay found.</li>';
       resultsList.hidden = false;
       return;
     }
@@ -113,9 +99,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       btn.addEventListener('click', () => {
         munSelect.value = item.municipality;
         if (brgyWrap) brgyWrap.hidden = false;
-        if (customWrap) customWrap.hidden = true;
         brgySelect.required = true;
-        customInput.required = false;
         populateBarangays(item.municipality);
         brgySelect.value = item.barangay;
         searchInput.value = item.label;
@@ -132,7 +116,6 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (!picker.contains(event.target)) hideResults();
   });
 
-  // Ensure form cannot submit without a chosen location
   const form = picker.closest('form');
   form?.addEventListener('submit', event => {
     syncFinal();

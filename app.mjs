@@ -130,9 +130,8 @@ const profile = `<p class="auth-subtitle">Complete your details first so we can 
     <ul class="location-results" data-loc-results hidden></ul>
     <div class="option-fields">
       <label>Municipality <select required data-loc-mun><option value="">Loading Marinduque…</option></select></label>
-      <label data-loc-brgy-wrap hidden>Barangay <select data-loc-brgy><option value="">Select barangay</option></select></label>
+      <label data-loc-brgy-wrap hidden>Barangay <select required data-loc-brgy><option value="">Select barangay</option></select></label>
     </div>
-    <label data-loc-custom-wrap hidden>Specify your location <input maxlength="120" placeholder="e.g. Lucena City, Quezon" data-loc-custom></label>
     <input type="hidden" name="starting_location" value="" data-loc-final>
     <small data-loc-preview>Select or search your Marinduque location above.</small>
   </div>
@@ -148,8 +147,7 @@ const profile = `<p class="auth-subtitle">Complete your details first so we can 
     </select>
   </label>
   <button class="auth-submit">Save profile &amp; Continue</button></form>
-  <script src="/onboarding-client.js" defer></script>
-  <div class="resend-form">${signout}</div>`;
+  <script src="/onboarding-client.js" defer></script>`;
 
 async function loadPlanning(token) {
   const [[event], [photo], items] = await Promise.all([

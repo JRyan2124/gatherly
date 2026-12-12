@@ -302,7 +302,7 @@ export function send(res, status, content, type = 'text/html') {
 }
 
 const styles = new Set([
-  '/style.css', '/tailwind.generated.css', '/theme.js', '/forms-client.js', '/resorts-client.js', '/onboarding-client.js', '/dashboard-client.js', '/attendance-client.js', '/itinerary-client.js', '/finance-client.js',
+  '/style.css', '/tailwind.generated.css', '/theme.js', '/forms-client.js', '/resorts-client.js', '/onboarding-client.js', '/dashboard-client.js', '/attendance-client.js', '/itinerary-client.js', '/finance-client.js', '/voting-client.js',
   '/push-client.js', '/sw.js', '/manifest.webmanifest', '/gatherly-icon.png', '/gatherly-icon-512.png',
   '/data/marinduque-locations.json',
   '/resorts/hero-banner.svg', '/resorts/freedom-eco.svg', '/resorts/pinkys-taha.svg', '/resorts/sunflower-farm.svg', '/resorts/amls-resort.svg',

@@ -166,7 +166,7 @@ async function route(req, res) {
   const url = new URL(req.url, 'http://localhost');
   const path = url.pathname;
   if (req.method === 'GET' && [
-    '/style.css','/tailwind.generated.css','/theme.js','/forms-client.js','/resorts-client.js','/onboarding-client.js','/dashboard-client.js','/attendance-client.js','/itinerary-client.js','/finance-client.js',
+    '/style.css','/tailwind.generated.css','/theme.js','/forms-client.js','/resorts-client.js','/onboarding-client.js','/dashboard-client.js','/attendance-client.js','/itinerary-client.js','/finance-client.js','/voting-client.js',
     '/push-client.js','/sw.js','/manifest.webmanifest','/gatherly-icon.png','/gatherly-icon-512.png',
     '/data/marinduque-locations.json',
     '/resorts/hero-banner.svg','/resorts/freedom-eco.svg','/resorts/pinkys-taha.svg','/resorts/sunflower-farm.svg','/resorts/amls-resort.svg',
@@ -356,11 +356,20 @@ async function route(req, res) {
     const back = '<a href="' + home + '">Back to itinerary</a>';
     if (form && path === '/itinerary/poll-vote') {
       const id = form.get('id') ?? '';
+      const toggleOpt = (form.get('toggle') ?? '').trim();
+      if (toggleOpt) {
+        if (!uuid.test(id)) return page(res, 422, 'Invalid poll.', back);
+        const outcome = await rpc('itinerary_poll_toggle', token, { target: id, opt: toggleOpt });
+        if (outcome === 'closed') return page(res, 409, 'This poll is currently closed.', back);
+        if (outcome === 'limit') return page(res, 409, 'Maximum selections reached. Deselect an option first.', back);
+        if (outcome !== 'saved' && outcome !== 'removed') return page(res, 422, 'Invalid poll option.', back);
+        return redirect(res, '/itinerary?saved=' + encodeURIComponent(outcome === 'removed' ? 'Vote removed.' : 'Your vote has been submitted successfully.'));
+      }
       const chosen = form.getAll('choice').map(c => String(c).trim()).filter(Boolean);
       if (!uuid.test(id) || !chosen.length) return page(res, 422, 'Select at least one option.', back);
       const ok = await rpc('itinerary_poll_vote', token, { target: id, chosen });
       if (!ok) return page(res, 409, 'Poll is closed or selection limit exceeded.', back);
-      return redirect(res, '/itinerary?saved=' + encodeURIComponent('Vote recorded!'));
+      return redirect(res, '/itinerary?saved=' + encodeURIComponent('Your vote has been submitted successfully.'));
     }
     if (form && path === '/itinerary/suggest') {
       const input = validateSuggestion(form);
@@ -432,9 +441,9 @@ async function route(req, res) {
     if (form && path === '/finance/poll-vote') {
       const id = form.get('id') ?? '', chosen = (form.get('choice') ?? '').trim();
       if (!uuid.test(id) || !chosen) return page(res, 422, 'Select a poll option.', back);
-      const ok = await rpc('finance_poll_vote', token, { target: id, chosen });
-      if (!ok) return page(res, 409, 'Poll is closed or invalid option.', back);
-      return redirect(res, '/finance?saved=' + encodeURIComponent('Vote recorded!'));
+      const outcome = await rpc('finance_poll_toggle', token, { target: id, opt: chosen });
+      if (outcome !== 'saved' && outcome !== 'removed') return page(res, 409, 'Poll is closed or invalid option.', back);
+      return redirect(res, '/finance?saved=' + encodeURIComponent(outcome === 'removed' ? 'Vote removed.' : 'Your vote has been submitted successfully.'));
     }
     if (form && path === '/admin/finance/budget') {
       const input = validateBudgetConfig(form);
@@ -1060,6 +1069,8 @@ async function route(req, res) {
       const phase = form.get('phase');
       if (!['open','closed','reset'].includes(phase)) return page(res, 422, 'Invalid poll status', link);
       done = await rpc('venue_phase', token, {target:phase});
+    } else if (form.get('withdraw') === '1') {
+      done = await rpc('venue_vote_withdraw', token);
     } else {
       const id = form.get('id') ?? '';
       if (!uuid.test(id)) return page(res, 422, 'Choose a venue', link);

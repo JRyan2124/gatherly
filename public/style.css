@@ -3843,3 +3843,98 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
     gap: 0.55rem;
   }
 }
+
+/* ==========================================================================
+   DIRECT CARD VOTING SYSTEM — OPTION CARDS & BUTTON STATES
+   ========================================================================== */
+.direct-poll-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.35rem;
+}
+.selection-counter {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.direct-vote-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
+  gap: 0.65rem;
+}
+.vote-option-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.55rem;
+  padding: 0.85rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  transition: transform 180ms var(--ease-out), border-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+}
+.vote-option-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-border);
+}
+.vote-option-card.is-selected {
+  border-color: var(--accent);
+  background: rgba(37, 208, 194, 0.1);
+  box-shadow: 0 0 0 1px rgba(37, 208, 194, 0.3), 0 8px 20px rgba(37, 208, 194, 0.14);
+}
+.vote-opt-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.45rem;
+}
+.vote-opt-head strong {
+  font-size: 0.92rem;
+  line-height: 1.3;
+}
+.vote-opt-stats {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.vote-btn {
+  width: 100%;
+  min-height: 44px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.38rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, #25D0C2, #0EA5A8) !important;
+  color: #041d22 !important;
+  border: 1px solid rgba(37, 208, 194, 0.5) !important;
+  border-radius: var(--radius-md) !important;
+  transition: transform 150ms var(--ease-out), box-shadow 150ms var(--ease-out), opacity 150ms var(--ease-out);
+}
+.vote-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.vote-btn.is-voted {
+  background: rgba(45, 230, 166, 0.16) !important;
+  color: var(--ok) !important;
+  border-color: var(--ok) !important;
+  box-shadow: 0 0 14px rgba(45, 230, 166, 0.22);
+}
+.vote-btn.is-closed, .vote-btn.is-draft {
+  background: var(--surface-subtle) !important;
+  color: var(--muted) !important;
+  border-color: var(--line) !important;
+  box-shadow: none !important;
+}
+.vote-btn.is-loading {
+  opacity: 0.7;
+  cursor: wait;
+}
+@media (max-width: 640px) {
+  .direct-vote-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

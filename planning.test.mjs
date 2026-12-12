@@ -33,11 +33,11 @@ test('venue vote UI allows voting and switching vote while open, and shows total
   assert.match(open,/venue-option-photo/);
   assert.doesNotMatch(open,/3 votes/);
   const switched = venuePoll({state:'open',options,voted:true,results_available:false},false);
-  assert.match(switched,/Switch vote/);
+  assert.match(switched,/data-vote-btn/);
   assert.doesNotMatch(switched,/3 votes/);
   const closed = venuePoll({state:'closed',options,voted:true,results_available:true},false);
   assert.match(closed,/3 votes/);
-  assert.doesNotMatch(closed,/Switch vote/);
+  assert.match(closed,/Voting Closed/);
 });
 
 test('faculty reasons and anonymous suggestion fields are validated and safe to render', () => {
@@ -446,4 +446,41 @@ test('simplified minimalist dashboard renders only core hub sections and hides e
   assert.match(adminHtml,/1 payment proof pending verification/);
   assert.match(adminHtml,/Active Polls/);
   assert.match(adminHtml,/Official Outing Venue Poll/);
+});
+
+test('direct card voting renders Vote, Voted, Voting Closed, and multi-choice counters directly on cards', async()=>{
+  const {venuePoll}=await import('./planning.mjs');
+  const {itineraryPage}=await import('./itinerary.mjs');
+  const openVenue=venuePoll({
+    state:'open',voted:true,own_choice:'r1',results_available:true,total_votes:2,
+    options:[
+      {id:'r1',title:'Freedom Eco',location:'Boac',entrance:125,cottage:800,votes:2,gallery:[]},
+      {id:'r2',title:'Pinkys Taha',location:'Gasan',entrance:125,cottage:800,votes:0,gallery:[]},
+    ],
+  },false,'');
+  assert.match(openVenue,/✓ Voted/);
+  assert.match(openVenue,/name="withdraw" value="1"/);
+  assert.match(openVenue,/data-direct-vote-form/);
+  assert.match(openVenue,/voting-client\.js/);
+
+  const closedVenue=venuePoll({
+    state:'closed',results_available:true,total_votes:0,
+    options:[{id:'r1',title:'Freedom Eco',location:'Boac',entrance:125,cottage:800,votes:0,gallery:[]}],
+  },false,'');
+  assert.match(closedVenue,/Voting Closed/);
+
+  const itHtml=itineraryPage({
+    data:{
+      event:{name:'BSIT 4D Year-End Party 2026',location:'Marinduque',registered_count:1,confirmed_count:1,status:'Planning'},
+      days:[{id:'d1',title:'Event Day',day_number:1,status:'Published'}],
+      categories:[{name:'Games',color:'#34D399'}],
+      items:[],
+      polls:[{id:'p1',title:'Preferred Event Activities',question:'Pick up to 3',category:'Activities',status:'Open',options:['Games','Swimming','Karaoke','Photos'],max_choices:3,total_votes:1,tallies:{Games:1,Swimming:1},own_choices:['Games','Swimming']}],
+      suggestions:[],
+    },
+    admin:false,
+  });
+  assert.match(itHtml,/Selected: <strong>2<\/strong> of <strong>3<\/strong> allowed options/);
+  assert.match(itHtml,/✓ Voted/);
+  assert.match(itHtml,/vote-option-card is-selected/);
 });

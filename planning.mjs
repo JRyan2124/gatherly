@@ -520,10 +520,16 @@ export function venuePoll(poll, adminView, notice) {
           <div class="vote-meter-head"><strong>${votesCount} ${votesCount === 1 ? 'vote' : 'votes'}</strong><span>${votePct}%</span></div>
           <div class="vote-bar"><span style="width:${votePct}%"></span></div>
         </div>` : ''}
-        ${showBallotRadios ? `<label class="vote-choice"><input required type="radio" name="id" value="${esc(option.id)}"> Choose ${esc(option.title)}</label>` : ''}
         <div class="resort-card-actions">
           <button type="button" class="secondary" data-open-modal="${esc(option.id)}">View Details</button>
-          ${canVote && voted ? `<form method="post" action="/app/venue-vote" class="inline-vote-form"><input type="hidden" name="id" value="${esc(option.id)}"><button class="${isOwnChoice ? 'quiet' : ''}">${isOwnChoice ? 'Your current vote' : 'Switch vote'}</button></form>` : ''}
+          ${canVote ? (isOwnChoice
+            ? `<form method="post" action="/app/venue-vote" class="inline-vote-form" data-direct-vote-form><input type="hidden" name="withdraw" value="1"><button class="vote-btn is-voted" data-vote-btn title="Click to withdraw your vote">✓ Voted</button></form>`
+            : `<form method="post" action="/app/venue-vote" class="inline-vote-form" data-direct-vote-form><input type="hidden" name="id" value="${esc(option.id)}"><button class="vote-btn" data-vote-btn>${resortIcons.check} Vote</button></form>`)
+            : state === 'closed'
+              ? '<button type="button" class="vote-btn is-closed" disabled>Voting Closed</button>'
+              : !adminView
+                ? '<button type="button" class="vote-btn is-draft" disabled>Voting Not Yet Open</button>'
+                : ''}
         </div>
         ${adminControls}
       </div>
@@ -723,17 +729,13 @@ export function venuePoll(poll, adminView, notice) {
       <img src="" alt="" data-lightbox-img>
       <p data-lightbox-caption></p>
     </dialog>
-    <script src="/resorts-client.js" defer></script>`;
+    <script src="/resorts-client.js" defer></script><script src="/voting-client.js" defer></script>`;
 
   const finalizedBanner = finalizedOption
     ? `<div class="finalized-banner" role="status">${resortIcons.check} <strong>Official Outing Venue: ${esc(finalizedOption.title)}</strong> · ${esc(finalizedOption.location)}</div>`
     : '';
 
-  const gridMarkup = showBallotRadios
-    ? `<form action="/app/venue-vote" method="post"><div class="resort-cards-grid" data-resort-grid>${cards}</div>
-       <small>Your choice is anonymous in Gatherly. You can change your vote while the poll is open.</small>
-       <button>Submit venue vote</button></form>`
-    : `<div class="resort-cards-grid" data-resort-grid>${cards || '<p>No venue options available yet.</p>'}</div>`;
+  const gridMarkup = `<div class="resort-cards-grid" data-resort-grid>${cards || '<p>No venue options available yet.</p>'}</div>`;
 
   return `<section class="card" id="venue-options">
     <div class="resort-section-head">

@@ -283,18 +283,36 @@ export function budgetFinancePage({ data, admin = false, canAdmin = admin, saved
         <div><strong>${esc(p.title)}</strong><p class="panel-sub">${esc(p.question)}</p></div>
         <span class="badge ${p.status === 'Open' ? 'badge-verified' : 'badge-estimated'}">${esc(p.status)} · ${total} votes</span>
       </div>
-      ${p.status === 'Open' && !admin ? `<form method="post" action="/finance/poll-vote">
-        <input type="hidden" name="id" value="${esc(p.id)}">
-        <div class="choices">${opts.map(o => `<label><input type="radio" name="choice" value="${esc(o)}" ${p.own_choice === o ? 'checked' : ''} required> ${esc(o)}</label>`).join('')}</div>
-        <button>${p.own_choice ? 'Update Vote' : 'Submit Vote'}</button>
-      </form>` : `<ul class="rank-list">${opts.map(o => {
+      <div class="direct-vote-grid">${opts.map(o => {
         const cnt = Number(tallies[o]) || 0;
         const pct = total > 0 ? Math.round((cnt / total) * 100) : 0;
-        return `<li class="poll-opt-row">
-          <div class="rank-meta-top"><strong>${esc(o)}</strong><span>${cnt} votes (${pct}%)</span></div>
+        const isSelected = p.own_choice === o;
+        const maxVotes = Math.max(0, ...opts.map(k => Number(tallies[k]) || 0));
+        const isLeading = total > 0 && cnt === maxVotes && cnt > 0;
+        const btnHtml = p.status === 'Open' && !admin
+          ? `<form method="post" action="/finance/poll-vote" class="inline-vote-form" data-direct-vote-form>
+              <input type="hidden" name="id" value="${esc(p.id)}">
+              <input type="hidden" name="choice" value="${esc(o)}">
+              <button class="vote-btn ${isSelected ? 'is-voted' : ''}" data-vote-btn>${isSelected ? '✓ Voted' : 'Vote'}</button>
+            </form>`
+          : p.status === 'Closed' || p.status === 'Finalized'
+            ? '<button type="button" class="vote-btn is-closed" disabled>Voting Closed</button>'
+            : p.status === 'Draft'
+              ? '<button type="button" class="vote-btn is-draft" disabled>Voting Not Yet Open</button>'
+              : '';
+        return `<div class="vote-option-card ${isSelected ? 'is-selected' : ''}">
+          <div class="vote-opt-head">
+            <strong>${esc(o)}</strong>
+            ${isLeading ? '<span class="badge badge-verified">Leading</span>' : ''}
+          </div>
+          <div class="vote-opt-stats">
+            <span>${cnt} ${cnt === 1 ? 'vote' : 'votes'}</span>
+            <span>${pct}%</span>
+          </div>
           <div class="vote-bar"><span style="width:${pct}%"></span></div>
-        </li>`;
-      }).join('')}</ul>`}
+          ${btnHtml}
+        </div>`;
+      }).join('')}</div>
       ${admin ? `<div class="links">
         ${p.status === 'Draft' ? `<form method="post" action="/admin/finance/poll-phase"><input type="hidden" name="id" value="${esc(p.id)}"><button name="status" value="Open">Open Poll</button></form>` : ''}
         ${p.status === 'Open' ? `<form method="post" action="/admin/finance/poll-phase"><input type="hidden" name="id" value="${esc(p.id)}"><button name="status" value="Closed">Close Poll</button></form>` : ''}
@@ -460,7 +478,7 @@ export function budgetFinancePage({ data, admin = false, canAdmin = admin, saved
         </form>
       </div>
     </dialog>
-    <script src="/finance-client.js" defer></script>`;
+    <script src="/finance-client.js" defer></script><script src="/voting-client.js" defer></script>`;
 
   const content = `
   <section class="dash-hero" style="--hero-img:url('${esc(banner)}')">

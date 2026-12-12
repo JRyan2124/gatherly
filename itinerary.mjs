@@ -178,19 +178,40 @@ export function itineraryPage({ data, admin = false, canAdmin = false, saved = '
         </div>
         <span class="badge ${p.status === 'Open' ? 'badge-verified' : 'badge-phase'}">${esc(p.status)}</span>
       </div>
-      ${p.status === 'Open' && !admin ? `<form method="post" action="/itinerary/poll-vote">
-        <input type="hidden" name="id" value="${esc(p.id)}">
-        <div class="choices">${opts.map(o => `<label><input type="${isMulti ? 'checkbox' : 'radio'}" name="choice" value="${esc(o)}" ${own.includes(o) ? 'checked' : ''}> ${esc(o)}</label>`).join('')}</div>
-        <small>${isMulti ? `Choose up to ${p.max_choices} options.` : 'Choose one option.'}</small>
-        <button>${own.length ? 'Update Vote' : 'Submit Vote'}</button>
-      </form>` : `<ul class="rank-list">${opts.map(o => {
+      <div class="direct-poll-meta">
+        ${isMulti ? `<small class="selection-counter">Selected: <strong>${own.length}</strong> of <strong>${p.max_choices}</strong> allowed options</small>` : '<small class="selection-counter">Single-choice poll · Click any card to vote or withdraw</small>'}
+      </div>
+      <div class="direct-vote-grid">${opts.map(o => {
         const cnt = Number(tallies[o]) || 0;
         const pct = total > 0 ? Math.round((cnt / total) * 100) : 0;
-        return `<li class="poll-opt-row">
-          <div class="rank-meta-top"><strong>${esc(o)}</strong><span>${cnt} ${cnt === 1 ? 'vote' : 'votes'} (${pct}%)</span></div>
+        const isSelected = own.includes(o);
+        const maxReached = isMulti && !isSelected && own.length >= p.max_choices;
+        const maxVotes = Math.max(0, ...opts.map(k => Number(tallies[k]) || 0));
+        const isLeading = total > 0 && cnt === maxVotes && cnt > 0;
+        const btnHtml = p.status === 'Open' && !admin
+          ? `<form method="post" action="/itinerary/poll-vote" class="inline-vote-form" data-direct-vote-form>
+              <input type="hidden" name="id" value="${esc(p.id)}">
+              <input type="hidden" name="toggle" value="${esc(o)}">
+              <button class="vote-btn ${isSelected ? 'is-voted' : ''}" data-vote-btn ${maxReached ? 'disabled title="Selection limit reached — deselect another option first"' : ''}>${isSelected ? '✓ Voted' : 'Vote'}</button>
+            </form>`
+          : p.status === 'Closed' || p.status === 'Finalized'
+            ? '<button type="button" class="vote-btn is-closed" disabled>Voting Closed</button>'
+            : p.status === 'Draft'
+              ? '<button type="button" class="vote-btn is-draft" disabled>Voting Not Yet Open</button>'
+              : '';
+        return `<div class="vote-option-card ${isSelected ? 'is-selected' : ''}">
+          <div class="vote-opt-head">
+            <strong>${esc(o)}</strong>
+            ${isLeading ? '<span class="badge badge-verified">Leading</span>' : ''}
+          </div>
+          <div class="vote-opt-stats">
+            <span>${cnt} ${cnt === 1 ? 'vote' : 'votes'}</span>
+            <span>${pct}%${isMulti && total > 0 ? ' of voters' : ''}</span>
+          </div>
           <div class="vote-bar"><span style="width:${pct}%"></span></div>
-        </li>`;
-      }).join('')}</ul>`}
+          ${btnHtml}
+        </div>`;
+      }).join('')}</div>
       ${admin ? `<div class="links">
         ${p.status === 'Draft' ? `<form method="post" action="/admin/itinerary/poll-phase"><input type="hidden" name="id" value="${esc(p.id)}"><button name="status" value="Open">Open Poll</button></form>` : ''}
         ${p.status === 'Open' ? `<form method="post" action="/admin/itinerary/poll-phase"><input type="hidden" name="id" value="${esc(p.id)}"><button name="status" value="Closed">Close Poll</button></form>` : ''}
@@ -284,7 +305,7 @@ export function itineraryPage({ data, admin = false, canAdmin = false, saved = '
         </form>
       </div>
     </dialog>
-    <script src="/itinerary-client.js" defer></script>`;
+    <script src="/itinerary-client.js" defer></script><script src="/voting-client.js" defer></script>`;
 
   const content = `
   <section class="dash-hero" style="--hero-img:url('${esc(banner)}')">

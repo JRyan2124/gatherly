@@ -62,84 +62,88 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    /* Eye-comfortable Blue-Green (Deep Ocean-Teal) Dark Palette */
-    --bg: #071316;
-    --bg-elevated: #0d1f24;
-    --surface: rgba(13, 33, 38, 0.74);
-    --surface-strong: rgba(15, 38, 44, 0.9);
-    --surface-subtle: rgba(228, 244, 244, 0.05);
-    --surface-fallback: #10262b;
-    --input-bg: rgba(7, 19, 22, 0.84);
+    /* Premium Blue-Green Liquid Glass Dark Palette (Reference Design System) */
+    --bg: #06171c;
+    --bg-elevated: #0a2027;
+    --surface: rgba(16, 43, 50, 0.72);
+    --surface-strong: rgba(16, 43, 50, 0.9);
+    --surface-subtle: rgba(100, 220, 220, 0.06);
+    --surface-fallback: #102b32;
+    --input-bg: rgba(6, 23, 28, 0.84);
 
-    --ink: #e4f4f4;
-    --ink-soft: #bedad9;
-    --muted: #86aeb2;
-    --line: rgba(134, 174, 178, 0.17);
-    --line-strong: rgba(134, 174, 178, 0.3);
-    --glass-border: rgba(153, 216, 218, 0.18);
-    --glass-highlight: rgba(228, 244, 244, 0.15);
+    --ink: #eaf8fa;
+    --ink-soft: #cde6eb;
+    --muted: #9cb8c0;
+    --line: rgba(100, 220, 220, 0.16);
+    --line-strong: rgba(100, 220, 220, 0.28);
+    --glass-border: rgba(100, 220, 220, 0.18);
+    --glass-highlight: rgba(234, 248, 250, 0.14);
 
-    --accent: #2dd4bf;
-    --accent-hover: #5eead4;
-    --accent-soft: rgba(45, 212, 191, 0.15);
-    --accent-border: rgba(45, 212, 191, 0.38);
-    --on-accent: #042528;
+    --accent: #25d0c2;
+    --accent-secondary: #0ea5a8;
+    --accent-blue: #1689b8;
+    --accent-hover: #4be3d6;
+    --accent-soft: rgba(37, 208, 194, 0.16);
+    --accent-border: rgba(37, 208, 194, 0.4);
+    --on-accent: #042126;
 
-    --ok: #2dd4bf;
-    --ok-bg: rgba(45, 212, 191, 0.14);
-    --warn: #fbbf24;
-    --warn-bg: rgba(251, 191, 36, 0.14);
-    --danger: #fda4af;
-    --danger-bg: rgba(244, 63, 94, 0.16);
+    --ok: #2de6a6;
+    --ok-bg: rgba(45, 230, 166, 0.15);
+    --warn: #facc45;
+    --warn-bg: rgba(250, 204, 69, 0.16);
+    --danger: #f87171;
+    --danger-bg: rgba(248, 113, 113, 0.16);
 
-    --shadow-sm: 0 6px 20px rgba(2, 10, 14, 0.4);
-    --shadow-md: 0 16px 40px rgba(2, 10, 14, 0.5);
-    --shadow-lg: 0 24px 64px rgba(2, 10, 14, 0.64);
+    --shadow-sm: 0 6px 20px rgba(2, 12, 16, 0.42);
+    --shadow-md: 0 16px 40px rgba(2, 12, 16, 0.54);
+    --shadow-lg: 0 24px 64px rgba(2, 12, 16, 0.68);
 
-    --orb-1: rgba(20, 184, 166, 0.13);
-    --orb-2: rgba(6, 182, 212, 0.11);
-    --orb-3: rgba(16, 185, 129, 0.08);
+    --orb-1: rgba(37, 208, 194, 0.14);
+    --orb-2: rgba(22, 137, 184, 0.13);
+    --orb-3: rgba(14, 165, 168, 0.1);
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #071316;
-  --bg-elevated: #0d1f24;
-  --surface: rgba(13, 33, 38, 0.74);
-  --surface-strong: rgba(15, 38, 44, 0.9);
-  --surface-subtle: rgba(228, 244, 244, 0.05);
-  --surface-fallback: #10262b;
-  --input-bg: rgba(7, 19, 22, 0.84);
+  --bg: #06171c;
+  --bg-elevated: #0a2027;
+  --surface: rgba(16, 43, 50, 0.72);
+  --surface-strong: rgba(16, 43, 50, 0.9);
+  --surface-subtle: rgba(100, 220, 220, 0.06);
+  --surface-fallback: #102b32;
+  --input-bg: rgba(6, 23, 28, 0.84);
 
-  --ink: #e4f4f4;
-  --ink-soft: #bedad9;
-  --muted: #86aeb2;
-  --line: rgba(134, 174, 178, 0.17);
-  --line-strong: rgba(134, 174, 178, 0.3);
-  --glass-border: rgba(153, 216, 218, 0.18);
-  --glass-highlight: rgba(228, 244, 244, 0.15);
+  --ink: #eaf8fa;
+  --ink-soft: #cde6eb;
+  --muted: #9cb8c0;
+  --line: rgba(100, 220, 220, 0.16);
+  --line-strong: rgba(100, 220, 220, 0.28);
+  --glass-border: rgba(100, 220, 220, 0.18);
+  --glass-highlight: rgba(234, 248, 250, 0.14);
 
-  --accent: #2dd4bf;
-  --accent-hover: #5eead4;
-  --accent-soft: rgba(45, 212, 191, 0.15);
-  --accent-border: rgba(45, 212, 191, 0.38);
-  --on-accent: #042528;
+  --accent: #25d0c2;
+  --accent-secondary: #0ea5a8;
+  --accent-blue: #1689b8;
+  --accent-hover: #4be3d6;
+  --accent-soft: rgba(37, 208, 194, 0.16);
+  --accent-border: rgba(37, 208, 194, 0.4);
+  --on-accent: #042126;
 
-  --ok: #2dd4bf;
-  --ok-bg: rgba(45, 212, 191, 0.14);
-  --warn: #fbbf24;
-  --warn-bg: rgba(251, 191, 36, 0.14);
-  --danger: #fda4af;
-  --danger-bg: rgba(244, 63, 94, 0.16);
+  --ok: #2de6a6;
+  --ok-bg: rgba(45, 230, 166, 0.15);
+  --warn: #facc45;
+  --warn-bg: rgba(250, 204, 69, 0.16);
+  --danger: #f87171;
+  --danger-bg: rgba(248, 113, 113, 0.16);
 
-  --shadow-sm: 0 6px 20px rgba(2, 10, 14, 0.4);
-  --shadow-md: 0 16px 40px rgba(2, 10, 14, 0.5);
-  --shadow-lg: 0 24px 64px rgba(2, 10, 14, 0.64);
+  --shadow-sm: 0 6px 20px rgba(2, 12, 16, 0.42);
+  --shadow-md: 0 16px 40px rgba(2, 12, 16, 0.54);
+  --shadow-lg: 0 24px 64px rgba(2, 12, 16, 0.68);
 
-  --orb-1: rgba(20, 184, 166, 0.13);
-  --orb-2: rgba(6, 182, 212, 0.11);
-  --orb-3: rgba(16, 185, 129, 0.08);
+  --orb-1: rgba(37, 208, 194, 0.14);
+  --orb-2: rgba(22, 137, 184, 0.13);
+  --orb-3: rgba(14, 165, 168, 0.1);
 }
 
 /* Base & Browser Surfaces */
@@ -2253,4 +2257,322 @@ table form button {
   padding: 0.5rem 0.65rem;
   font-size: 0.84rem;
   color: var(--muted);
+}
+
+/* ==========================================================================
+   Premium Resort Selection & Voting Workspace (Desktop + Mobile Reference UI)
+   ========================================================================== */
+.resort-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin: 0.9rem 0 1.15rem;
+}
+.resort-kpi-card {
+  display: flex;
+  align-items: center;
+  gap: 0.68rem;
+  padding: 0.8rem 0.9rem;
+  border-radius: 1.05rem;
+  background: var(--surface-subtle);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+  min-width: 0;
+}
+.kpi-icon {
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: 0.78rem;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.kpi-icon svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.kpi-copy {
+  min-width: 0;
+}
+.kpi-value {
+  display: block;
+  font-size: clamp(1.02rem, 1.8vw, 1.32rem);
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kpi-label {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* Filter, Search & View Tabs Bar */
+.resort-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-bottom: 1.05rem;
+}
+.resort-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+}
+.resort-tab {
+  min-height: 36px !important;
+  padding: 0.32rem 0.85rem !important;
+  border-radius: var(--radius-pill) !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--muted) !important;
+  font-size: 0.84rem;
+  font-weight: 650;
+}
+.resort-tab.is-active {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent-border) !important;
+  color: var(--accent) !important;
+}
+.resort-search-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1 1 18rem;
+  justify-content: flex-end;
+}
+.resort-search-controls input,
+.resort-search-controls select {
+  margin-top: 0 !important;
+  min-height: 40px !important;
+  padding: 0.42rem 0.75rem !important;
+  font-size: 0.86rem !important;
+}
+.resort-search-controls input {
+  max-width: 15rem;
+}
+.resort-search-controls select {
+  width: auto;
+  min-width: 9rem;
+}
+
+/* Desktop 2-Column Main + Right Sidebar Workspace */
+.resort-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20.5rem;
+  gap: 1.1rem;
+  align-items: start;
+}
+.resort-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.resort-sidebar {
+  display: grid;
+  gap: 1rem;
+  position: sticky;
+  top: 5.2rem;
+}
+
+.budget-summary-card,
+.voting-results-card {
+  padding: 1.05rem 1.1rem;
+  border-radius: 1.25rem;
+  background: var(--surface-strong);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-sm);
+  display: grid;
+  gap: 0.75rem;
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.panel-head h3 {
+  margin: 0;
+  font-size: 1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.panel-head h3 svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  color: var(--accent);
+}
+.panel-sub {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin: -0.35rem 0 0;
+}
+
+.summary-highlight {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.85rem;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.summary-highlight.is-remaining {
+  background: var(--ok-bg);
+  border-color: color-mix(in srgb, var(--ok) 35%, transparent);
+}
+.summary-highlight.is-over {
+  background: var(--danger-bg);
+  border-color: color-mix(in srgb, var(--danger) 35%, transparent);
+}
+
+/* Ranked Voting Results Rows with Thumbnails */
+.rank-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.7rem;
+}
+.rank-item {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: 0.65rem;
+  align-items: center;
+}
+.rank-thumb {
+  width: 3rem;
+  height: 2.3rem;
+  border-radius: 0.55rem;
+  object-fit: cover;
+  border: 1px solid var(--line);
+}
+.rank-meta {
+  min-width: 0;
+}
+.rank-meta-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.83rem;
+  margin-bottom: 0.25rem;
+}
+.rank-meta-top strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rank-meta-top span {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+/* Enhanced Resort Card Hover & Warm Estimated Badge */
+.resort-card {
+  animation: cardFadeUp 340ms var(--ease-out) both;
+  transition: transform 220ms var(--ease-out), border-color 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
+}
+.resort-card:nth-child(2) { animation-delay: 50ms; }
+.resort-card:nth-child(3) { animation-delay: 100ms; }
+.resort-card:nth-child(4) { animation-delay: 150ms; }
+@keyframes cardFadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.resort-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent-border);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 16px 38px rgba(2, 12, 16, 0.48), 0 0 0 1px var(--accent-soft);
+}
+.resort-cover-wrap::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 45%;
+  background: linear-gradient(to top, rgba(6, 23, 28, 0.72), transparent);
+  pointer-events: none;
+}
+.badge-estimated {
+  background: rgba(250, 204, 69, 0.92);
+  color: #1f1702;
+  border-color: transparent;
+}
+
+@media (max-width: 1080px) {
+  .resort-kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .resort-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .resort-sidebar {
+    position: static;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .resort-sidebar {
+    grid-template-columns: 1fr;
+  }
+  .resort-search-controls {
+    justify-content: stretch;
+  }
+  .resort-search-controls input {
+    max-width: none;
+    flex: 1;
+  }
+}
+@media (max-width: 600px) {
+  .resort-kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+  .resort-kpi-card {
+    padding: 0.55rem 0.6rem;
+    gap: 0.45rem;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .kpi-icon {
+    width: 1.9rem;
+    height: 1.9rem;
+  }
+  .resort-kpi-card.desktop-kpi {
+    display: none;
+  }
+  .resort-cards-grid {
+    grid-template-columns: 1fr;
+  }
+  /* Fullscreen mobile details sheet */
+  .resort-modal {
+    max-width: 100vw;
+    width: 100vw;
+    max-height: 94dvh;
+    margin-top: auto;
+    margin-bottom: 0;
+  }
+  .resort-modal-shell {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    max-height: 94dvh;
+  }
 }

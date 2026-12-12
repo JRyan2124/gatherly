@@ -340,6 +340,7 @@ export function venuePoll(poll, adminView, notice) {
     default_participants: rawDefaultParticipants = 32,
     default_cottages: rawDefaultCottages = 2,
     going_count: rawGoingCount = 0,
+    eligible_voters: rawEligibleVoters = 0,
     total_votes: rawTotalVotes = 0,
     own_choice: ownChoice = null,
     deadline = null,
@@ -349,18 +350,20 @@ export function venuePoll(poll, adminView, notice) {
   const budgetPhp = Number(rawBudget) || 11000;
   const defaultParticipants = Number(rawDefaultParticipants) || 32;
   const goingCount = Number(rawGoingCount) || 0;
+  const eligibleVoters = Number(rawEligibleVoters) || 0;
   const initialParticipants = goingCount > 0 ? goingCount : defaultParticipants;
   const defaultCottages = Number.isFinite(Number(rawDefaultCottages)) ? Number(rawDefaultCottages) : 2;
   const totalVotes = Number(rawTotalVotes) || options.reduce((sum, o) => sum + (Number(o.votes) || 0), 0);
+  const participationPct = results && eligibleVoters > 0 ? Math.min(100, Math.round((totalVotes / eligibleVoters) * 100)) : 0;
   const finalizedOption = finalizedId ? options.find(o => o.id === finalizedId) : null;
 
   const descriptions = {
     draft: adminView
-      ? 'Review the four official Marinduque resorts below, upload real photos, or open voting when ready.'
-      : 'Venue options will appear as soon as the organizer opens voting.',
+      ? 'Review the official Marinduque resorts below, adjust rates or photos, and open voting when ready.'
+      : 'Preview the official Marinduque resort options and estimated group budgets. Voting opens soon.',
     open: voted && !adminView
       ? 'Your vote is recorded. You can still switch your choice while voting stays open.'
-      : 'Explore each resort, compare estimated group budgets, and vote for your preferred venue.',
+      : 'Choose and vote for our official outing venue in Marinduque.',
     closed: finalizedOption
       ? `Official venue finalized: ${finalizedOption.title}.`
       : results
@@ -378,6 +381,25 @@ export function venuePoll(poll, adminView, notice) {
   const canVote = !adminView && state === 'open';
   const showBallotRadios = canVote && !voted;
 
+  // Collect unique amenities for filter dropdown & compute lowest estimated cost
+  const allAmenities = [...new Set(options.flatMap(o => Array.isArray(o.amenities) ? o.amenities : []))].sort();
+  const estimates = options.map(o => {
+    const c = normalizeCottages(o);
+    return estimateResortBudget({
+      entrance: o.entrance,
+      cottagePrice: c[0]?.price ?? 0,
+      cottages: defaultCottages,
+      participants: initialParticipants,
+      totalBudget: budgetPhp,
+    });
+  });
+  const lowestCost = estimates.length ? Math.min(...estimates.map(x => x.totalExpenses)) : 0;
+  const lowestPerPerson = initialParticipants > 0 && lowestCost > 0 ? Math.round((lowestCost / initialParticipants) * 100) / 100 : 0;
+  const firstResort = options[0] ?? null;
+  const firstEst = estimates[0] ?? estimateResortBudget({ entrance: 0, cottagePrice: 0, cottages: defaultCottages, participants: initialParticipants, totalBudget: budgetPhp });
+
+  const rankedOptions = [...options].sort((a, b) => (Number(b.votes) || 0) - (Number(a.votes) || 0));
+
   const cards = options.map(option => {
     const cottages = normalizeCottages(option);
     const amenities = Array.isArray(option.amenities) ? option.amenities : [];
@@ -388,6 +410,9 @@ export function venuePoll(poll, adminView, notice) {
     const rateLabel = option.rate_status === 'verified' ? 'Verified Rates' : 'Estimated Rates';
     const votesCount = Number(option.votes) || 0;
     const votePct = results && totalVotes > 0 ? Math.round((votesCount / totalVotes) * 100) : 0;
+    const minCottage = cottages.length ? Math.min(...cottages.map(c => Number(c.price) || 0)) : 0;
+    const maxCottage = cottages.length ? Math.max(...cottages.map(c => Number(c.price) || 0)) : 0;
+    const cottageRange = minCottage === maxCottage ? money.format(minCottage) : `${money.format(minCottage)} – ${money.format(maxCottage)}`;
 
     const initialEst = estimateResortBudget({
       entrance: option.entrance,
@@ -475,7 +500,7 @@ export function venuePoll(poll, adminView, notice) {
         </details>
       </div>` : '';
 
-    return `<article class="venue-option resort-card ${isFinalized ? 'is-finalized' : ''} ${isOwnChoice ? 'is-voted' : ''}" data-resort-card data-resort="${esc(payload)}">
+    return `<article class="venue-option resort-card ${isFinalized ? 'is-finalized' : ''} ${isOwnChoice ? 'is-voted' : ''}" data-resort-card data-resort="${esc(payload)}" data-title="${esc(option.title.toLowerCase())}" data-amenities="${esc(amenities.join('|').toLowerCase())}" data-cost="${initialEst.totalExpenses}" data-votes="${votesCount}">
       <div class="resort-cover-wrap">
         <img src="${esc(cover.src)}" alt="${esc(option.title)}" loading="lazy" data-open-modal="${esc(option.id)}">
         <div class="resort-badges">
@@ -490,9 +515,8 @@ export function venuePoll(poll, adminView, notice) {
         <p class="option-location resort-pin">${resortIcons.pin}<span>${esc(option.location)}</span></p>
         <dl class="option-rates">
           <div><dt>Entrance / person</dt><dd>${money.format(option.entrance)}</dd></div>
-          <div><dt>Cottages from</dt><dd>${money.format(cottages[0]?.price ?? option.cottage ?? 0)}</dd></div>
+          <div><dt>Cottage options</dt><dd>${cottageRange}</dd></div>
         </dl>
-        ${cottages.length > 1 ? `<div class="cottage-pills" aria-label="Available cottage rates">${cottages.map(c => `<span class="cottage-pill">${money.format(c.price)}</span>`).join('')}</div>` : ''}
         ${amenities.length ? `<ul class="amenity-list">${amenities.map(a => `<li>${amenityIcon(a)}<span>${esc(a)}</span></li>`).join('')}</ul>` : ''}
         <div class="resort-est-strip" data-card-estimate>
           <div><span>Est. total</span><strong data-est-total>${money.format(initialEst.totalExpenses)}</strong></div>
@@ -512,18 +536,105 @@ export function venuePoll(poll, adminView, notice) {
     </article>`;
   }).join('');
 
-  const budgetBar = options.length ? `
-    <div class="budget-toolbar" data-budget-toolbar data-going-count="${goingCount}" data-default-participants="${defaultParticipants}">
-      <div class="budget-toolbar-head">
-        <span class="budget-title">${resortIcons.calc}<span>Automatic Group Budget Estimator</span></span>
-        ${goingCount > 0 ? `<small>Using ${goingCount} confirmed Going ${goingCount === 1 ? 'member' : 'members'} (default planning headcount: ${defaultParticipants}).</small>` : `<small>Default planning estimate: ${defaultParticipants} participants · ${money.format(budgetPhp)} budget.</small>`}
+  const kpiGrid = `
+    <div class="resort-kpi-grid" data-kpi-grid>
+      <div class="resort-kpi-card">
+        <span class="kpi-icon">${resortIcons.users}</span>
+        <div class="kpi-copy"><strong class="kpi-value" data-kpi-participants>${initialParticipants}</strong><span class="kpi-label">${goingCount > 0 ? 'Confirmed Going' : 'Participants'}</span></div>
       </div>
-      <div class="budget-controls">
-        <label>Participants <input type="number" min="1" max="500" value="${initialParticipants}" data-calc-participants></label>
-        <label>Total budget (PHP) <input type="number" min="0" max="9999999" step="100" value="${budgetPhp}" data-calc-budget></label>
-        <label>Cottages <input type="number" min="0" max="50" value="${defaultCottages}" data-calc-cottages></label>
+      <div class="resort-kpi-card">
+        <span class="kpi-icon">${resortIcons.calc}</span>
+        <div class="kpi-copy"><strong class="kpi-value" data-kpi-budget>${money.format(budgetPhp)}</strong><span class="kpi-label">Event Budget</span></div>
+      </div>
+      <div class="resort-kpi-card">
+        <span class="kpi-icon">${resortIcons.cottage}</span>
+        <div class="kpi-copy"><strong class="kpi-value" data-kpi-lowest>${lowestCost ? money.format(lowestCost) : '—'}</strong><span class="kpi-label">${lowestPerPerson ? `Est. ${money.format(lowestPerPerson)}/pax` : 'Lowest Est. Cost'}</span></div>
+      </div>
+      <div class="resort-kpi-card desktop-kpi">
+        <span class="kpi-icon">${resortIcons.pin}</span>
+        <div class="kpi-copy"><strong class="kpi-value">${options.length}</strong><span class="kpi-label">Venue Options</span></div>
+      </div>
+      <div class="resort-kpi-card desktop-kpi">
+        <span class="kpi-icon">${resortIcons.check}</span>
+        <div class="kpi-copy"><strong class="kpi-value">${results ? totalVotes : '—'}</strong><span class="kpi-label">Total Votes</span></div>
+      </div>
+    </div>`;
+
+  const filterBar = options.length ? `
+    <div class="resort-filter-bar" data-resort-filters>
+      <div class="resort-tabs" role="tablist" aria-label="Venue views">
+        <button type="button" class="resort-tab is-active" data-view-tab="options">Resort Options</button>
+        <button type="button" class="resort-tab" data-view-tab="results">Vote Results</button>
+        <button type="button" class="resort-tab" data-view-tab="budget">Budget Calculator</button>
+      </div>
+      <div class="resort-search-controls">
+        <input type="search" placeholder="Search resort…" aria-label="Search resort" data-resort-search>
+        <select aria-label="Filter by amenity" data-resort-amenity>
+          <option value="">All Amenities</option>
+          ${allAmenities.map(a => `<option value="${esc(a.toLowerCase())}">${esc(a)}</option>`).join('')}
+        </select>
+        <select aria-label="Sort resorts" data-resort-sort>
+          <option value="default">Sort: Featured</option>
+          <option value="cost">Lowest Cost</option>
+          ${results ? '<option value="votes">Most Votes</option>' : ''}
+          <option value="name">Name (A–Z)</option>
+        </select>
       </div>
     </div>` : '';
+
+  const sidebar = options.length ? `
+    <aside class="resort-sidebar">
+      <div class="budget-summary-card" data-budget-toolbar data-going-count="${goingCount}" data-default-participants="${defaultParticipants}">
+        <div class="panel-head">
+          <h3>${resortIcons.calc} Budget Summary</h3>
+        </div>
+        <p class="panel-sub">Adjust group size, budget, or cottages to update all resort estimates live.</p>
+        <div class="budget-controls">
+          <label>Participants <input type="number" min="1" max="500" value="${initialParticipants}" data-calc-participants></label>
+          <label>Budget (PHP) <input type="number" min="0" max="9999999" step="100" value="${budgetPhp}" data-calc-budget></label>
+          <label>Cottages <input type="number" min="0" max="50" value="${defaultCottages}" data-calc-cottages></label>
+        </div>
+        <div class="summary-highlight">
+          <span>Lowest est. resort cost</span>
+          <strong data-sidebar-lowest>${money.format(lowestCost || firstEst.totalExpenses)}</strong>
+        </div>
+        <div class="summary-highlight ${(budgetPhp - (lowestCost || firstEst.totalExpenses)) < 0 ? 'is-over' : 'is-remaining'}" data-sidebar-rem-wrap>
+          <span>Est. remaining budget</span>
+          <strong data-sidebar-rem>${money.format(budgetPhp - (lowestCost || firstEst.totalExpenses))}</strong>
+        </div>
+        <small>Default planning baseline: ${defaultParticipants} participants · ${money.format(budgetPhp)} budget.</small>
+      </div>
+
+      <div class="voting-results-card" data-voting-panel>
+        <div class="panel-head">
+          <h3>${resortIcons.check} Voting Status</h3>
+          <span class="badge badge-phase">${esc(state.toUpperCase())}</span>
+        </div>
+        ${results ? `
+          <div class="vote-meter">
+            <div class="vote-meter-head">
+              <strong>${totalVotes}${eligibleVoters ? ` / ${eligibleVoters} voted` : ' votes'}</strong>
+              <span>${eligibleVoters ? `${participationPct}%` : ''}</span>
+            </div>
+            <div class="vote-bar"><span style="width:${eligibleVoters ? participationPct : 100}%"></span></div>
+            ${eligibleVoters ? `<small>${Math.max(0, eligibleVoters - totalVotes)} remaining eligible voters</small>` : ''}
+          </div>
+          <ul class="rank-list">
+            ${rankedOptions.map(opt => {
+              const g = buildGallery(opt);
+              const v = Number(opt.votes) || 0;
+              const pct = totalVotes > 0 ? Math.round((v / totalVotes) * 100) : 0;
+              return `<li class="rank-item">
+                <img class="rank-thumb" src="${esc(g[0].src)}" alt="${esc(opt.title)}" loading="lazy">
+                <div class="rank-meta">
+                  <div class="rank-meta-top"><strong>${esc(opt.title)}</strong><span>${v} · ${pct}%</span></div>
+                  <div class="vote-bar"><span style="width:${pct}%"></span></div>
+                </div>
+              </li>`;
+            }).join('')}
+          </ul>` : `<p class="panel-sub">${state === 'draft' ? 'Voting is in draft mode. Participants can browse options and estimates while waiting for voting to open.' : 'Aggregate vote totals stay hidden until voting closes (with at least 3 ballots) or live totals are enabled by the organizer.'}</p>`}
+      </div>
+    </aside>` : '';
 
   const adminPanel = adminView ? `
     <div class="resort-admin-bar">
@@ -625,10 +736,16 @@ export function venuePoll(poll, adminView, notice) {
     ? `<div class="finalized-banner" role="status">${resortIcons.check} <strong>Official Outing Venue: ${esc(finalizedOption.title)}</strong> · ${esc(finalizedOption.location)}</div>`
     : '';
 
+  const gridMarkup = showBallotRadios
+    ? `<form action="/app/venue-vote" method="post"><div class="resort-cards-grid" data-resort-grid>${cards}</div>
+       <small>Your choice is anonymous in Gatherly. You can change your vote while the poll is open.</small>
+       <button>Submit venue vote</button></form>`
+    : `<div class="resort-cards-grid" data-resort-grid>${cards || '<p>No venue options available yet.</p>'}</div>`;
+
   return `<section class="card" id="venue-options">
     <div class="resort-section-head">
       <div>
-        <h2>Venue options</h2>
+        <h2>Resort Selection &amp; Voting</h2>
         <p>${esc(descriptions[state] ?? descriptions.draft)}</p>
         ${deadlineText ? `<small>${esc(deadlineText)}</small>` : ''}
       </div>
@@ -637,12 +754,12 @@ export function venuePoll(poll, adminView, notice) {
     <p class="rate-disclaimer">Rates are estimated and subject to confirmation.</p>
     ${notice ? `<p role="status">${esc(notice)}</p>` : ''}
     ${finalizedBanner}
-    ${budgetBar}
-    ${showBallotRadios
-      ? `<form action="/app/venue-vote" method="post"><div class="venue-grid">${cards}</div>
-         <small>Your choice is anonymous in Gatherly. You can change your vote while the poll is open.</small>
-         <button>Submit venue vote</button></form>`
-      : `<div class="venue-grid">${cards || '<p>No venue options available yet.</p>'}</div>`}
+    ${kpiGrid}
+    ${filterBar}
+    <div class="resort-workspace">
+      <div class="resort-main-col" data-resort-main>${gridMarkup}</div>
+      ${sidebar}
+    </div>
     ${adminPanel}
     ${modalMarkup}
   </section>`;

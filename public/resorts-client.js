@@ -33,14 +33,24 @@ window.addEventListener('DOMContentLoaded', () => {
   const pInput = toolbar?.querySelector('[data-calc-participants]');
   const bInput = toolbar?.querySelector('[data-calc-budget]');
   const cInput = toolbar?.querySelector('[data-calc-cottages]');
+  const kpiParticipants = document.querySelector('[data-kpi-participants]');
+  const kpiBudget = document.querySelector('[data-kpi-budget]');
+  const kpiLowest = document.querySelector('[data-kpi-lowest]');
+  const sidebarLowest = document.querySelector('[data-sidebar-lowest]');
+  const sidebarRem = document.querySelector('[data-sidebar-rem]');
+  const sidebarRemWrap = document.querySelector('[data-sidebar-rem-wrap]');
 
   const updateAllCards = () => {
     const participants = pInput ? Number(pInput.value) : 32;
     const totalBudget = bInput ? Number(bInput.value) : 11000;
     const cottages = cInput ? Number(cInput.value) : 2;
+    let minTotal = Infinity;
+
     for (const { data, card } of resorts.values()) {
       const cottagePrice = data.cottages?.[0]?.price ?? 0;
       const res = calc({ entrance: data.entrance, cottagePrice, cottages, participants, totalBudget });
+      if (res.totalExpenses < minTotal) minTotal = res.totalExpenses;
+      card.dataset.cost = String(res.totalExpenses);
       const totalEl = card.querySelector('[data-est-total]');
       const remEl = card.querySelector('[data-est-rem]');
       if (totalEl) totalEl.textContent = money.format(res.totalExpenses);
@@ -50,12 +60,72 @@ window.addEventListener('DOMContentLoaded', () => {
         remEl.classList.toggle('within-budget', res.remaining >= 0);
       }
     }
+
+    if (kpiParticipants) kpiParticipants.textContent = String(Math.max(0, Math.round(participants || 0)));
+    if (kpiBudget) kpiBudget.textContent = money.format(Math.max(0, totalBudget || 0));
+    if (Number.isFinite(minTotal)) {
+      const rem = (totalBudget || 0) - minTotal;
+      if (kpiLowest) kpiLowest.textContent = money.format(minTotal);
+      if (sidebarLowest) sidebarLowest.textContent = money.format(minTotal);
+      if (sidebarRem) sidebarRem.textContent = money.format(rem);
+      if (sidebarRemWrap) {
+        sidebarRemWrap.classList.toggle('is-over', rem < 0);
+        sidebarRemWrap.classList.toggle('is-remaining', rem >= 0);
+      }
+    }
   };
 
   for (const el of [pInput, bInput, cInput]) {
     el?.addEventListener('input', updateAllCards);
   }
   updateAllCards();
+
+  // Interactive Search, Amenity Filter, Sort & View Tabs
+  const grid = document.querySelector('[data-resort-grid]');
+  const searchEl = document.querySelector('[data-resort-search]');
+  const amenityEl = document.querySelector('[data-resort-amenity]');
+  const sortEl = document.querySelector('[data-resort-sort]');
+  const viewTabs = [...document.querySelectorAll('[data-view-tab]')];
+  const votingPanel = document.querySelector('[data-voting-panel]');
+  const mainCol = document.querySelector('[data-resort-main]');
+
+  const applyFilters = () => {
+    if (!grid) return;
+    const q = (searchEl?.value || '').trim().toLowerCase();
+    const am = (amenityEl?.value || '').trim().toLowerCase();
+    const sortBy = sortEl?.value || 'default';
+
+    const list = [...cards];
+    if (sortBy === 'cost') list.sort((a, b) => Number(a.dataset.cost) - Number(b.dataset.cost));
+    else if (sortBy === 'votes') list.sort((a, b) => Number(b.dataset.votes) - Number(a.dataset.votes));
+    else if (sortBy === 'name') list.sort((a, b) => (a.dataset.title || '').localeCompare(b.dataset.title || ''));
+
+    for (const card of list) {
+      const titleMatch = !q || (card.dataset.title || '').includes(q);
+      const amMatch = !am || (card.dataset.amenities || '').includes(am);
+      card.hidden = !(titleMatch && amMatch);
+      grid.appendChild(card);
+    }
+  };
+
+  searchEl?.addEventListener('input', applyFilters);
+  amenityEl?.addEventListener('change', applyFilters);
+  sortEl?.addEventListener('change', applyFilters);
+
+  for (const tab of viewTabs) {
+    tab.addEventListener('click', () => {
+      for (const t of viewTabs) t.classList.toggle('is-active', t === tab);
+      const mode = tab.dataset.viewTab;
+      if (mode === 'results' && votingPanel) {
+        votingPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } else if (mode === 'budget' && toolbar) {
+        toolbar.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        pInput?.focus();
+      } else if (mainCol) {
+        mainCol.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    });
+  }
 
   if (!modal) return;
 
